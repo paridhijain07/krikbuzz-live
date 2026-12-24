@@ -4,6 +4,7 @@ import { config } from './config.js';
 import { defaultLlm } from './ai/llm.js';
 import { pool } from './db/pool.js';
 import { createAuthRouter } from './routes/auth.js';
+import { createAskRouter } from './routes/ask.js';
 import { createChatRouter } from './routes/chat.js';
 import { createMatchesRouter } from './routes/matches.js';
 import { createPredictionsRouter } from './routes/predictions.js';
@@ -15,6 +16,7 @@ export function createApp({
   hub = null,
   llm = defaultLlm,
   chatLimiter = undefined,
+  askLimiter = null,
 } = {}) {
   const app = express();
 
@@ -45,6 +47,7 @@ export function createApp({
   app.use('/api/matches', createMatchesRouter({ db, runners: runnerMap }));
   app.use('/api/matches', createPredictionsRouter({ db }));
   app.use('/api/matches', createChatRouter({ db, hub, llm, limiter: chatLimiter }));
+  app.use('/api/matches', createAskRouter({ db, llm, rateLimiter: askLimiter }));
 
   return app;
 }

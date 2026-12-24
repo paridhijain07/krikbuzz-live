@@ -1,5 +1,7 @@
 import http from 'node:http';
 import { config } from './config.js';
+import { CommentaryService } from './ai/commentary.js';
+import { defaultLlm } from './ai/llm.js';
 import { createApp } from './app.js';
 import { initSchema, pool, seedAdmin, seedDemoMatch } from './db/pool.js';
 import { getLeaderboard, scoreOverPredictions } from './routes/predictions.js';
@@ -12,13 +14,16 @@ async function start() {
   await seedAdmin(pool);
 
   const hub = new WsHub({ db: pool });
+  const commentary = new CommentaryService({ db: pool, hub, llm: defaultLlm });
 
   const demoRunner = new MatchRunner({
     db: pool,
     matchId: 'demo',
     intervalMs: config.ballIntervalMs,
     onBall: (ball) => {
+      // Broadcast ball immediately; NEVER wait for LLM commentary
       hub.broadcastBall(ball);
+      commentary.enqueueBall(ball);
     },
     onOverCompleted: async (overInfo) => {
       const scored = await scoreOverPredictions(pool, overInfo);
@@ -38,7 +43,7 @@ async function start() {
   await demoRunner.loadState();
 
   const runners = new Map([['demo', demoRunner]]);
-  const app = createApp({ db: pool, runners, hub });
+  const app = createApp({ db: pool, runners, hub, llm: defaultLlm });
   const server = http.createServer(app);
   hub.attach(server);
 
@@ -49,6 +54,7 @@ async function start() {
 
   const shutdown = async () => {
     demoRunner.stop();
+    commentary.stop();
     hub.stop();
     server.close();
     await pool.end();
