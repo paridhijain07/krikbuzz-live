@@ -5,21 +5,18 @@ const ThemeContext = createContext(null);
 export function ThemeProvider({ children }) {
   const [theme, setTheme] = useState(() => {
     try {
-      const saved = localStorage.getItem('krikbuzz_theme');
+      const saved = localStorage.getItem('krikbuzz_theme_v2');
       if (saved === 'light' || saved === 'dark') return saved;
     } catch {
       // ignore
     }
-    if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches) {
-      return 'dark';
-    }
-    return 'dark';
+    return 'light';
   });
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
     try {
-      localStorage.setItem('krikbuzz_theme', theme);
+      localStorage.setItem('krikbuzz_theme_v2', theme);
     } catch {
       // ignore
     }

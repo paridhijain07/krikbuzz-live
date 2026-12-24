@@ -3,7 +3,7 @@
   "short_name": "Krikbuzz",
   "start_url": "/match/demo",
   "display": "standalone",
-  "background_color": "#060913",
-  "theme_color": "#4f46e5",
-  "description": "Real-time T20 cricket scoreboard, predictions, chat, and grounded match Q&A."
+  "background_color": "#f6f6f3",
+  "theme_color": "#111315",
+  "description": "Live T20 cricket scores, ball-by-ball commentary, over predictions, and fan chat."
 }

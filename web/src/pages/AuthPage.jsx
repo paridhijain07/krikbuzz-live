@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { CricketLogoIcon } from '../components/Icons.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 
 export function AuthPage({ mode = 'login' }) {
@@ -34,30 +33,22 @@ export function AuthPage({ mode = 'login' }) {
   }
 
   return (
-    <div className="max-w-md mx-auto py-8 sm:py-12">
-      <div className="kb-card p-6 sm:p-8">
-        <div className="flex flex-col items-center text-center mb-6">
-          <span
-            className="w-12 h-12 rounded-2xl inline-flex items-center justify-center text-white shadow-md mb-3"
-            style={{ background: 'var(--accent-gradient)' }}
-          >
-            <CricketLogoIcon className="w-6 h-6" />
-          </span>
-          <h1 className="text-2xl font-extrabold tracking-tight">
-            {isSignup ? 'Join Krikbuzz Live' : 'Welcome back'}
-          </h1>
-          <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
-            {isSignup
-              ? 'Predict every over, top the leaderboard, and join live fan chat.'
-              : 'Sign in to continue tracking your predictions and chatting live.'}
-          </p>
-        </div>
+    <div className="max-w-sm mx-auto py-8 sm:py-12">
+      <div className="panel p-6" style={{ borderTop: '3px solid var(--brand)' }}>
+        <h1 className="font-display text-3xl font-extrabold uppercase tracking-tight leading-none mb-1">
+          {isSignup ? 'Create Account' : 'Sign In'}
+        </h1>
+        <p className="text-xs mb-5" style={{ color: 'var(--text-muted)' }}>
+          {isSignup
+            ? 'Join to predict overs, climb the leaderboard, and chat live.'
+            : 'Sign in to access your predictions and live fan chat.'}
+        </p>
 
         {error && (
           <p
             role="alert"
-            className="text-xs font-semibold px-3.5 py-2.5 rounded-xl mb-4"
-            style={{ backgroundColor: 'var(--danger-soft)', color: 'var(--danger)' }}
+            className="text-xs font-medium px-3 py-2 rounded mb-4 border"
+            style={{ backgroundColor: 'var(--danger-soft)', borderColor: 'var(--brand-border)', color: 'var(--danger)' }}
           >
             {error}
           </p>
@@ -66,7 +57,7 @@ export function AuthPage({ mode = 'login' }) {
         <form onSubmit={handleSubmit} className="space-y-4">
           {isSignup && (
             <div>
-              <label htmlFor="auth-name" className="block text-xs font-bold mb-1.5" style={{ color: 'var(--text-secondary)' }}>
+              <label htmlFor="auth-name" className="block text-xs font-semibold mb-1.5">
                 Display name
               </label>
               <input
@@ -76,13 +67,12 @@ export function AuthPage({ mode = 'login' }) {
                 minLength={1}
                 maxLength={80}
                 autoComplete="name"
-                placeholder="e.g., Rohit Fan"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl text-sm border"
+                className="w-full px-3 py-2 rounded text-sm border"
                 style={{
-                  backgroundColor: 'var(--surface-elevated)',
-                  borderColor: 'var(--border)',
+                  backgroundColor: 'var(--surface)',
+                  borderColor: 'var(--border-strong)',
                   color: 'var(--text)',
                 }}
               />
@@ -90,21 +80,20 @@ export function AuthPage({ mode = 'login' }) {
           )}
 
           <div>
-            <label htmlFor="auth-email" className="block text-xs font-bold mb-1.5" style={{ color: 'var(--text-secondary)' }}>
-              Email address
+            <label htmlFor="auth-email" className="block text-xs font-semibold mb-1.5">
+              Email
             </label>
             <input
               id="auth-email"
               type="email"
               required
               autoComplete="email"
-              placeholder="you@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl text-sm border"
+              className="w-full px-3 py-2 rounded text-sm border"
               style={{
-                backgroundColor: 'var(--surface-elevated)',
-                borderColor: 'var(--border)',
+                backgroundColor: 'var(--surface)',
+                borderColor: 'var(--border-strong)',
                 color: 'var(--text)',
               }}
             />
@@ -112,14 +101,14 @@ export function AuthPage({ mode = 'login' }) {
 
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label htmlFor="auth-password" className="block text-xs font-bold" style={{ color: 'var(--text-secondary)' }}>
+              <label htmlFor="auth-password" className="block text-xs font-semibold">
                 Password
               </label>
               <button
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
-                className="text-[11px] font-semibold cursor-pointer"
-                style={{ color: 'var(--accent)' }}
+                className="text-xs font-medium cursor-pointer"
+                style={{ color: 'var(--text-muted)' }}
               >
                 {showPassword ? 'Hide' : 'Show'}
               </button>
@@ -130,13 +119,12 @@ export function AuthPage({ mode = 'login' }) {
               required
               minLength={6}
               autoComplete={isSignup ? 'new-password' : 'current-password'}
-              placeholder="Minimum 6 characters"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl text-sm border"
+              className="w-full px-3 py-2 rounded text-sm border"
               style={{
-                backgroundColor: 'var(--surface-elevated)',
-                borderColor: 'var(--border)',
+                backgroundColor: 'var(--surface)',
+                borderColor: 'var(--border-strong)',
                 color: 'var(--text)',
               }}
             />
@@ -145,9 +133,9 @@ export function AuthPage({ mode = 'login' }) {
           <button
             type="submit"
             disabled={submitting}
-            className="kb-btn-primary w-full py-3 rounded-xl text-sm font-extrabold cursor-pointer disabled:opacity-60"
+            className="btn-brand w-full py-2.5 rounded text-sm font-bold cursor-pointer disabled:opacity-60"
           >
-            {submitting ? 'Please wait...' : isSignup ? 'Create fan account' : 'Log in'}
+            {submitting ? 'Please wait…' : isSignup ? 'Create account' : 'Log in'}
           </button>
         </form>
 
@@ -155,14 +143,14 @@ export function AuthPage({ mode = 'login' }) {
           {isSignup ? (
             <>
               Already have an account?{' '}
-              <Link to="/login" className="font-bold underline" style={{ color: 'var(--accent)' }}>
+              <Link to="/login" className="font-semibold underline" style={{ color: 'var(--text)' }}>
                 Log in
               </Link>
             </>
           ) : (
             <>
-              New to Krikbuzz?{' '}
-              <Link to="/signup" className="font-bold underline" style={{ color: 'var(--accent)' }}>
+              New here?{' '}
+              <Link to="/signup" className="font-semibold underline" style={{ color: 'var(--text)' }}>
                 Create an account
               </Link>
             </>

@@ -1,12 +1,12 @@
 import { useRef, useState } from 'react';
 import { apiFetch } from '../services/api.js';
-import { CheckCircleIcon, MicIcon, SparkleIcon } from './Icons.jsx';
+import { MicIcon } from './Icons.jsx';
 
-const SAMPLE_QUESTIONS = [
+const QUICK_PROMPTS = [
   'Who is the top scorer?',
   'How many sixes?',
   'What is the run rate?',
-  'Match situation?',
+  'What is the match situation?',
 ];
 
 export function AskPanel({ matchId }) {
@@ -37,7 +37,6 @@ export function AskPanel({ matchId }) {
           question: trimmed,
           answer: data.answer,
           grounded: data.grounded,
-          intent: data.intent,
         },
         ...prev,
       ]);
@@ -61,7 +60,6 @@ export function AskPanel({ matchId }) {
       setListening(false);
       return;
     }
-
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     const rec = new SpeechRecognition();
     rec.lang = 'en-US';
@@ -82,52 +80,31 @@ export function AskPanel({ matchId }) {
   }
 
   return (
-    <section className="kb-card overflow-hidden" aria-label="Ask the Match">
-      <div
-        className="px-4 sm:px-5 py-3.5 border-b flex items-center justify-between gap-2"
-        style={{ borderColor: 'var(--border)' }}
-      >
-        <div className="flex items-center gap-2">
-          <span
-            className="w-7 h-7 rounded-lg inline-flex items-center justify-center"
-            style={{ backgroundColor: 'var(--six-soft)', color: 'var(--six)' }}
-          >
-            <SparkleIcon className="w-4 h-4" />
-          </span>
-          <div>
-            <h2 className="text-sm sm:text-base font-extrabold tracking-tight leading-none">
-              Ask the Match
-            </h2>
-            <p className="text-[11px] mt-0.5" style={{ color: 'var(--text-muted)' }}>
-              Live stats queried straight from Postgres — zero hallucinations
-            </p>
-          </div>
-        </div>
-        <span
-          className="hidden sm:inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full"
-          style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
-        >
-          <CheckCircleIcon className="w-3.5 h-3.5" />
-          DB-Grounded
-        </span>
+    <section className="panel overflow-hidden" aria-label="Ask the Match">
+      <div className="px-4 py-3 border-b" style={{ borderColor: 'var(--border)' }}>
+        <h2 className="text-xs font-bold uppercase tracking-wider">Ask the Match</h2>
       </div>
 
-      <div className="p-4 sm:p-5">
-        <div className="flex flex-wrap gap-1.5 mb-3.5">
-          {SAMPLE_QUESTIONS.map((sample) => (
+      <div className="p-4">
+        <p className="text-xs mb-3" style={{ color: 'var(--text-muted)' }}>
+          Query verified live stats: top scorer, sixes, wickets, run rate, match situation, or any batter.
+        </p>
+
+        <div className="flex flex-wrap gap-1.5 mb-3">
+          {QUICK_PROMPTS.map((prompt) => (
             <button
-              key={sample}
+              key={prompt}
               type="button"
               disabled={loading}
-              onClick={() => submitQuestion(sample)}
-              className="text-xs font-semibold px-3 py-1.5 rounded-full border transition-colors cursor-pointer"
+              onClick={() => submitQuestion(prompt)}
+              className="text-xs font-medium px-2.5 py-1 rounded border cursor-pointer transition-colors"
               style={{
-                backgroundColor: 'var(--surface-elevated)',
+                backgroundColor: 'var(--surface-subtle)',
                 borderColor: 'var(--border)',
                 color: 'var(--text-secondary)',
               }}
             >
-              {sample}
+              {prompt}
             </button>
           ))}
         </div>
@@ -142,11 +119,11 @@ export function AskPanel({ matchId }) {
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
             maxLength={250}
-            placeholder="Ask: Who is the top scorer? How many sixes?..."
-            className="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl text-sm border"
+            placeholder="e.g., Who is the top scorer?"
+            className="flex-1 min-w-0 px-3 py-2 rounded text-sm border"
             style={{
-              backgroundColor: 'var(--surface-elevated)',
-              borderColor: 'var(--border)',
+              backgroundColor: 'var(--surface)',
+              borderColor: 'var(--border-strong)',
               color: 'var(--text)',
             }}
           />
@@ -157,11 +134,11 @@ export function AskPanel({ matchId }) {
               aria-label={listening ? 'Stop voice input' : 'Ask by voice'}
               aria-pressed={listening}
               title="Ask by voice"
-              className="w-10 h-10 rounded-xl inline-flex items-center justify-center border cursor-pointer shrink-0"
+              className="w-9 h-9 rounded inline-flex items-center justify-center border cursor-pointer shrink-0"
               style={{
-                borderColor: listening ? 'var(--danger)' : 'var(--border)',
-                backgroundColor: listening ? 'var(--danger-soft)' : 'var(--surface-elevated)',
-                color: listening ? 'var(--danger)' : 'var(--text-secondary)',
+                borderColor: listening ? 'var(--brand)' : 'var(--border-strong)',
+                backgroundColor: listening ? 'var(--brand-soft)' : 'var(--surface)',
+                color: listening ? 'var(--brand)' : 'var(--text-secondary)',
               }}
             >
               <MicIcon className="w-4 h-4" />
@@ -170,55 +147,29 @@ export function AskPanel({ matchId }) {
           <button
             type="submit"
             disabled={loading || question.trim().length < 2}
-            className="kb-btn-primary px-4 py-2 rounded-xl text-sm font-bold cursor-pointer disabled:opacity-45 shrink-0"
+            className="btn-ink px-4 py-2 rounded text-sm font-semibold cursor-pointer disabled:opacity-40 shrink-0"
           >
-            {loading ? '...' : 'Ask'}
+            {loading ? '…' : 'Ask'}
           </button>
         </form>
 
         {error && (
-          <p role="alert" className="text-xs font-semibold mb-3" style={{ color: 'var(--danger)' }}>
+          <p role="alert" className="text-xs mb-3" style={{ color: 'var(--danger)' }}>
             {error}
           </p>
         )}
 
         {history.length === 0 ? (
-          <div
-            className="rounded-xl p-5 text-center border border-dashed"
-            style={{ borderColor: 'var(--border-strong)', backgroundColor: 'var(--surface-elevated)' }}
-          >
-            <p className="text-xs font-semibold" style={{ color: 'var(--text-secondary)' }}>
-              Ask about top scorer, sixes, wickets, run rate, match situation, or any current batter.
-            </p>
-            <p className="text-[11px] mt-1" style={{ color: 'var(--text-muted)' }}>
-              Predictions (&ldquo;Who will win?&rdquo;) and off-match trivia are politely declined.
-            </p>
-          </div>
+          <p className="text-xs py-4 text-center border-t" style={{ borderColor: 'var(--border)', color: 'var(--text-muted)' }}>
+            Pick a question above or type your own to look up live match numbers.
+          </p>
         ) : (
-          <div className="space-y-3 max-h-72 overflow-y-auto kb-scroll">
+          <div className="divide-y border-t" style={{ borderColor: 'var(--border)' }}>
             {history.map((item) => (
-              <div
-                key={item.id}
-                className="p-3.5 rounded-xl border space-y-1.5"
-                style={{
-                  borderColor: item.grounded ? 'var(--accent-border)' : 'var(--border)',
-                  backgroundColor: 'var(--surface-elevated)',
-                }}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-bold" style={{ color: 'var(--text-muted)' }}>
-                    {item.question}
-                  </p>
-                  <span
-                    className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full shrink-0"
-                    style={{
-                      backgroundColor: item.grounded ? 'var(--accent-soft)' : 'var(--warning-soft)',
-                      color: item.grounded ? 'var(--accent)' : 'var(--warning)',
-                    }}
-                  >
-                    {item.grounded ? 'Verified' : 'Declined'}
-                  </span>
-                </div>
+              <div key={item.id} className="py-3 space-y-1">
+                <p className="text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>
+                  {item.question}
+                </p>
                 <p className="text-sm leading-relaxed" style={{ color: 'var(--text)' }}>
                   {item.answer}
                 </p>

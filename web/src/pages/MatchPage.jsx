@@ -3,7 +3,6 @@ import { useParams } from 'react-router-dom';
 import { AskPanel } from '../components/AskPanel.jsx';
 import { BallFeed } from '../components/BallFeed.jsx';
 import { ChatPanel } from '../components/ChatPanel.jsx';
-import { BoltIcon, SparkleIcon } from '../components/Icons.jsx';
 import { LeaderboardPanel } from '../components/LeaderboardPanel.jsx';
 import { PredictionsPanel } from '../components/PredictionsPanel.jsx';
 import { FullScorecard, ScoreboardCard } from '../components/ScoreboardCard.jsx';
@@ -12,15 +11,15 @@ import { useMatchSocket } from '../hooks/useMatchSocket.js';
 import { apiFetch } from '../services/api.js';
 import { computeClientScoreboard } from '../services/scoreboard.js';
 
-const DESKTOP_LEFT_TABS = [
+const DESKTOP_TABS = [
   { id: 'commentary', label: 'Commentary' },
   { id: 'scorecard', label: 'Scorecard' },
-  { id: 'ask', label: 'Ask AI' },
+  { id: 'ask', label: 'Ask Stats' },
 ];
 
 const MOBILE_TABS = [
-  { id: 'commentary', label: 'Live' },
-  { id: 'scorecard', label: 'Card' },
+  { id: 'commentary', label: 'Commentary' },
+  { id: 'scorecard', label: 'Scorecard' },
   { id: 'predict', label: 'Predict' },
   { id: 'chat', label: 'Chat' },
   { id: 'ask', label: 'Ask' },
@@ -63,7 +62,7 @@ export function MatchPage() {
       if (!notificationsEnabled || !notificationsSupported) return;
       if (Notification.permission !== 'granted') return;
       const title = `WICKET! ${ball.batter} OUT`;
-      const body = `${ball.bowler} strikes on ${ball.over}.${ball.ball}!`;
+      const body = `${ball.bowler} strikes on ${ball.over}.${ball.ball}`;
       if (navigator.serviceWorker?.ready) {
         navigator.serviceWorker.ready
           .then((reg) => reg.showNotification(title, { body, tag: `wicket-${ball.seq}` }))
@@ -198,44 +197,38 @@ export function MatchPage() {
   }
 
   return (
-    <div className="space-y-5">
-      {/* Reconnecting / Offline banner */}
+    <div className="space-y-4">
       {(status === 'reconnecting' || status === 'offline') && (
         <div
           role="status"
           aria-live="assertive"
-          className="px-4 py-3 rounded-xl border text-xs sm:text-sm font-bold flex items-center justify-between gap-2"
+          className="px-4 py-2.5 rounded border text-xs sm:text-sm font-semibold"
           style={{
             backgroundColor: 'var(--warning-soft)',
             borderColor: 'var(--warning)',
             color: 'var(--warning)',
           }}
         >
-          <span>
-            {status === 'offline'
-              ? 'Offline mode — viewing cached scorecard. Reconnect to resume live balls.'
-              : 'Reconnecting to live stream… any missed balls will replay automatically.'}
-          </span>
+          {status === 'offline'
+            ? 'You are offline — showing saved scorecard. Reconnect to resume live balls.'
+            : 'Reconnecting to live stream… missed balls will catch up automatically.'}
         </div>
       )}
 
-      {/* Admin quick controls */}
       {user?.role === 'admin' && (
         <div
-          className="kb-card px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
-          style={{ backgroundColor: 'var(--surface-elevated)' }}
+          className="panel px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs"
+          style={{ backgroundColor: 'var(--surface-subtle)' }}
         >
-          <span className="inline-flex items-center gap-1.5 font-extrabold uppercase tracking-wider" style={{ color: 'var(--accent)' }}>
-            <BoltIcon className="w-3.5 h-3.5" />
-            Admin Simulator Controls
+          <span className="font-bold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
+            Admin Controls
           </span>
           <div className="flex gap-2">
             <button
               type="button"
               disabled={simulating}
               onClick={() => triggerSimulate(1)}
-              className="px-3 py-1.5 rounded-lg font-bold text-white cursor-pointer disabled:opacity-50"
-              style={{ backgroundColor: 'var(--accent)' }}
+              className="btn-ink px-3 py-1 rounded text-xs font-semibold cursor-pointer disabled:opacity-50"
             >
               +1 Ball
             </button>
@@ -243,16 +236,15 @@ export function MatchPage() {
               type="button"
               disabled={simulating}
               onClick={() => triggerSimulate(6)}
-              className="px-3 py-1.5 rounded-lg font-bold border cursor-pointer disabled:opacity-50"
-              style={{ borderColor: 'var(--border)', backgroundColor: 'var(--surface)', color: 'var(--text)' }}
+              className="px-3 py-1 rounded text-xs font-semibold border cursor-pointer disabled:opacity-50"
+              style={{ borderColor: 'var(--border-strong)', backgroundColor: 'var(--surface)', color: 'var(--text)' }}
             >
-              +1 Over (6 balls)
+              +6 Balls
             </button>
           </div>
         </div>
       )}
 
-      {/* Broadcast Hero Scoreboard */}
       <ScoreboardCard
         scoreboard={scoreboard}
         loading={metaLoading && balls.length === 0}
@@ -263,22 +255,20 @@ export function MatchPage() {
         notificationsSupported={notificationsSupported}
       />
 
-      {/* Innings Summary Highlight Banner */}
       {inningsSummary && (
         <section
-          className="kb-card p-4 sm:p-5 border-l-4"
-          style={{ borderLeftColor: 'var(--accent)' }}
+          className="panel p-4 border-l-4"
+          style={{ borderLeftColor: 'var(--brand)' }}
           aria-label="Innings summary highlights"
         >
-          <div className="flex items-center justify-between gap-2 mb-2.5">
-            <h2 className="text-xs font-extrabold uppercase tracking-wider inline-flex items-center gap-1.5" style={{ color: 'var(--accent)' }}>
-              <SparkleIcon className="w-4 h-4" />
-              Innings {inningsSummary.innings} Summary (Cycle #{inningsSummary.cycle})
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <h2 className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--brand)' }}>
+              Innings {inningsSummary.innings} Summary · Cycle {inningsSummary.cycle}
             </h2>
             <button
               type="button"
               onClick={() => setInningsSummary(null)}
-              className="text-xs font-semibold underline cursor-pointer"
+              className="text-xs underline cursor-pointer"
               style={{ color: 'var(--text-muted)' }}
             >
               Dismiss
@@ -292,12 +282,12 @@ export function MatchPage() {
         </section>
       )}
 
-      {/* Mobile segmented tab bar */}
+      {/* Mobile underline navigation bar */}
       <div
-        className="grid grid-cols-5 gap-1 p-1 rounded-2xl border lg:hidden"
-        style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
+        className="flex border-b overflow-x-auto kb-scroll lg:hidden"
+        style={{ borderColor: 'var(--border)' }}
         role="tablist"
-        aria-label="Match centre sections"
+        aria-label="Match sections"
       >
         {MOBILE_TABS.map((tab) => {
           const active = mobileTab === tab.id;
@@ -308,10 +298,10 @@ export function MatchPage() {
               role="tab"
               aria-selected={active}
               onClick={() => setMobileTab(tab.id)}
-              className="py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer"
+              className="px-3.5 py-2.5 text-xs font-bold border-b-2 shrink-0 cursor-pointer transition-colors"
               style={{
-                backgroundColor: active ? 'var(--accent)' : 'transparent',
-                color: active ? '#ffffff' : 'var(--text-muted)',
+                borderColor: active ? 'var(--brand)' : 'transparent',
+                color: active ? 'var(--text)' : 'var(--text-muted)',
               }}
             >
               {tab.label}
@@ -320,18 +310,17 @@ export function MatchPage() {
         })}
       </div>
 
-      {/* Main Content Layout: 7/5 split on Desktop, clean tabs on Mobile */}
+      {/* Main 8/4 Editorial Grid (Cricinfo / Athletic proportions) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* Left main stage */}
-        <div className="lg:col-span-7 space-y-4">
-          {/* Desktop switcher bar keeps Commentary immediately above the fold */}
+        <div className="lg:col-span-8 space-y-3">
+          {/* Desktop underline sub-navigation */}
           <div
-            className="hidden lg:inline-flex p-1 rounded-2xl border gap-1"
-            style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
+            className="hidden lg:flex border-b gap-5"
+            style={{ borderColor: 'var(--border)' }}
             role="tablist"
-            aria-label="Match view"
+            aria-label="Match coverage"
           >
-            {DESKTOP_LEFT_TABS.map((tab) => {
+            {DESKTOP_TABS.map((tab) => {
               const active = desktopTab === tab.id;
               return (
                 <button
@@ -340,10 +329,10 @@ export function MatchPage() {
                   role="tab"
                   aria-selected={active}
                   onClick={() => setDesktopTab(tab.id)}
-                  className="px-4 py-2 rounded-xl text-xs font-extrabold transition-colors cursor-pointer"
+                  className="pb-2.5 text-sm font-bold border-b-2 transition-colors cursor-pointer"
                   style={{
-                    backgroundColor: active ? 'var(--accent)' : 'transparent',
-                    color: active ? '#ffffff' : 'var(--text-muted)',
+                    borderColor: active ? 'var(--brand)' : 'transparent',
+                    color: active ? 'var(--text)' : 'var(--text-muted)',
                   }}
                 >
                   {tab.label}
@@ -368,9 +357,8 @@ export function MatchPage() {
           </div>
         </div>
 
-        {/* Right interactive arena: Predictions, Leaderboard, Fan Chat */}
-        <div className="lg:col-span-5 space-y-5">
-          <div className={mobileTab === 'predict' ? 'space-y-5' : 'hidden lg:block lg:space-y-5'}>
+        <aside className="lg:col-span-4 space-y-4">
+          <div className={mobileTab === 'predict' ? 'space-y-4' : 'hidden lg:block lg:space-y-4'}>
             <PredictionsPanel
               matchId={matchId}
               openOver={scoreboard?.openOver}
@@ -394,7 +382,7 @@ export function MatchPage() {
               error={chatError}
             />
           </div>
-        </div>
+        </aside>
       </div>
     </div>
   );
