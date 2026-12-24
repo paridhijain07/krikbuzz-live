@@ -2,6 +2,7 @@ import http from 'node:http';
 import { config } from './config.js';
 import { createApp } from './app.js';
 import { initSchema, pool, seedAdmin, seedDemoMatch } from './db/pool.js';
+import { getLeaderboard, scoreOverPredictions } from './routes/predictions.js';
 import { MatchRunner } from './sim/runner.js';
 import { WsHub } from './ws/hub.js';
 
@@ -18,6 +19,20 @@ async function start() {
     intervalMs: config.ballIntervalMs,
     onBall: (ball) => {
       hub.broadcastBall(ball);
+    },
+    onOverCompleted: async (overInfo) => {
+      const scored = await scoreOverPredictions(pool, overInfo);
+      const leaderboard = await getLeaderboard(pool, overInfo.matchId);
+      hub.broadcast(overInfo.matchId, {
+        type: 'leaderboard',
+        matchId: overInfo.matchId,
+        cycle: overInfo.cycle,
+        innings: overInfo.innings,
+        over: overInfo.over,
+        actualRuns: scored.actualRuns,
+        actualBucket: scored.actualBucket,
+        leaderboard,
+      });
     },
   });
   await demoRunner.loadState();

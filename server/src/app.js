@@ -4,9 +4,10 @@ import { config } from './config.js';
 import { pool } from './db/pool.js';
 import { createAuthRouter } from './routes/auth.js';
 import { createMatchesRouter } from './routes/matches.js';
+import { createPredictionsRouter } from './routes/predictions.js';
 import { MatchRunner } from './sim/runner.js';
 
-export function createApp({ db = pool, runners = null } = {}) {
+export function createApp({ db = pool, runners = null, hub = null } = {}) {
   const app = express();
 
   const runnerMap = runners || new Map([['demo', new MatchRunner({ db, matchId: 'demo' })]]);
@@ -21,6 +22,7 @@ export function createApp({ db = pool, runners = null } = {}) {
 
   app.locals.db = db;
   app.locals.runners = runnerMap;
+  app.locals.hub = hub;
 
   app.get('/api/health', async (_req, res) => {
     try {
@@ -33,6 +35,7 @@ export function createApp({ db = pool, runners = null } = {}) {
 
   app.use('/api/auth', createAuthRouter({ db }));
   app.use('/api/matches', createMatchesRouter({ db, runners: runnerMap }));
+  app.use('/api/matches', createPredictionsRouter({ db }));
 
   return app;
 }
