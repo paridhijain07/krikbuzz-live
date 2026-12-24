@@ -1,0 +1,13 @@
+{
+  "name": "krikbuzz-live",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "load-test": "node scripts/load-test.mjs",
+    "reconnect-test": "node scripts/reconnect-test.mjs"
+  },
+  "dependencies": {
+    "ws": "^8.18.1"
+  }
+}
