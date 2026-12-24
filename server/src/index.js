@@ -1,11 +1,12 @@
 import http from 'node:http';
 import { config } from './config.js';
 import { createApp } from './app.js';
-import { initSchema, pool, seedDemoMatch } from './db/pool.js';
+import { initSchema, pool, seedAdmin, seedDemoMatch } from './db/pool.js';
 
 async function start() {
   await initSchema(pool);
   await seedDemoMatch(pool);
+  await seedAdmin(pool);
 
   const app = createApp({ db: pool });
   const server = http.createServer(app);

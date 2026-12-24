@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import bcrypt from 'bcryptjs';
 import pg from 'pg';
 import { config } from '../config.js';
 
@@ -30,4 +31,17 @@ export async function seedDemoMatch(db = pool) {
      ON CONFLICT (id) DO NOTHING`,
     ['demo', JSON.stringify(['India', 'Australia']), 'live', 1]
   );
+}
+
+export async function seedAdmin(db = pool) {
+  if (!config.adminEmail || !config.adminPassword) return null;
+  const passwordHash = await bcrypt.hash(config.adminPassword, 10);
+  const result = await db.query(
+    `INSERT INTO users (email, name, password_hash, role)
+     VALUES ($1, $2, $3, 'admin')
+     ON CONFLICT (email) DO UPDATE SET role = 'admin'
+     RETURNING id, email, name, role`,
+    [config.adminEmail.toLowerCase(), 'Admin', passwordHash]
+  );
+  return result.rows[0];
 }

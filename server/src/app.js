@@ -2,6 +2,8 @@ import express from 'express';
 import cors from 'cors';
 import { config } from './config.js';
 import { pool } from './db/pool.js';
+import { createAuthRouter } from './routes/auth.js';
+import { requireAdmin, requireAuth } from './middleware/auth.js';
 
 export function createApp({ db = pool } = {}) {
   const app = express();
@@ -23,6 +25,13 @@ export function createApp({ db = pool } = {}) {
     } catch (err) {
       res.status(503).json({ status: 'error', message: err.message });
     }
+  });
+
+  app.use('/api/auth', createAuthRouter({ db }));
+
+  // Placeholder admin simulate endpoint (fleshed out in Phase 3)
+  app.post('/api/matches/:id/simulate', requireAuth, requireAdmin, (req, res) => {
+    res.json({ status: 'ok', matchId: req.params.id });
   });
 
   return app;
