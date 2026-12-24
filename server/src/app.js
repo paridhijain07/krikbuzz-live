@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import express from 'express';
 import cors from 'cors';
 import { config } from './config.js';
@@ -9,6 +12,9 @@ import { createChatRouter } from './routes/chat.js';
 import { createMatchesRouter } from './routes/matches.js';
 import { createPredictionsRouter } from './routes/predictions.js';
 import { MatchRunner } from './sim/runner.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const WEB_DIST_DIR = path.resolve(__dirname, '../../web/dist');
 
 export function createApp({
   db = pool,
@@ -48,6 +54,13 @@ export function createApp({
   app.use('/api/matches', createPredictionsRouter({ db }));
   app.use('/api/matches', createChatRouter({ db, hub, llm, limiter: chatLimiter }));
   app.use('/api/matches', createAskRouter({ db, llm, rateLimiter: askLimiter }));
+
+  if (fs.existsSync(WEB_DIST_DIR)) {
+    app.use(express.static(WEB_DIST_DIR));
+    app.get(/^(?!\/api|\/ws).*/, (_req, res) => {
+      res.sendFile(path.join(WEB_DIST_DIR, 'index.html'));
+    });
+  }
 
   return app;
 }
