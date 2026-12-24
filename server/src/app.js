@@ -1,13 +1,21 @@
 import express from 'express';
 import cors from 'cors';
 import { config } from './config.js';
+import { defaultLlm } from './ai/llm.js';
 import { pool } from './db/pool.js';
 import { createAuthRouter } from './routes/auth.js';
+import { createChatRouter } from './routes/chat.js';
 import { createMatchesRouter } from './routes/matches.js';
 import { createPredictionsRouter } from './routes/predictions.js';
 import { MatchRunner } from './sim/runner.js';
 
-export function createApp({ db = pool, runners = null, hub = null } = {}) {
+export function createApp({
+  db = pool,
+  runners = null,
+  hub = null,
+  llm = defaultLlm,
+  chatLimiter = undefined,
+} = {}) {
   const app = express();
 
   const runnerMap = runners || new Map([['demo', new MatchRunner({ db, matchId: 'demo' })]]);
@@ -36,6 +44,7 @@ export function createApp({ db = pool, runners = null, hub = null } = {}) {
   app.use('/api/auth', createAuthRouter({ db }));
   app.use('/api/matches', createMatchesRouter({ db, runners: runnerMap }));
   app.use('/api/matches', createPredictionsRouter({ db }));
+  app.use('/api/matches', createChatRouter({ db, hub, llm, limiter: chatLimiter }));
 
   return app;
 }
