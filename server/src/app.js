@@ -11,6 +11,7 @@ import { createAskRouter } from './routes/ask.js';
 import { createChatRouter } from './routes/chat.js';
 import { createMatchesRouter } from './routes/matches.js';
 import { createPredictionsRouter } from './routes/predictions.js';
+import { createRateLimitMiddleware } from './middleware/rateLimit.js';
 import { MatchRunner } from './sim/runner.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -23,10 +24,19 @@ export function createApp({
   llm = defaultLlm,
   chatLimiter = undefined,
   askLimiter = null,
+  authRateLimit = null,
 } = {}) {
   const app = express();
+  app.set('trust proxy', 1);
 
   const runnerMap = runners || new Map([['demo', new MatchRunner({ db, matchId: 'demo' })]]);
+
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    next();
+  });
 
   app.use(
     cors({
@@ -49,7 +59,15 @@ export function createApp({
     }
   });
 
-  app.use('/api/auth', createAuthRouter({ db }));
+  const resolvedAuthLimit =
+    authRateLimit ??
+    createRateLimitMiddleware({
+      maxRequests: 60,
+      windowMs: 60_000,
+      message: 'Too many authentication attempts. Please wait a minute.',
+    });
+
+  app.use('/api/auth', resolvedAuthLimit, createAuthRouter({ db }));
   app.use('/api/matches', createMatchesRouter({ db, runners: runnerMap }));
   app.use('/api/matches', createPredictionsRouter({ db }));
   app.use('/api/matches', createChatRouter({ db, hub, llm, limiter: chatLimiter }));
@@ -61,6 +79,15 @@ export function createApp({
       res.sendFile(path.join(WEB_DIST_DIR, 'index.html'));
     });
   }
+
+  // Handle malformed JSON and unexpected errors cleanly without leaking stack traces
+  app.use((err, _req, res, _next) => {
+    if (err?.type === 'entity.parse.failed' || err instanceof SyntaxError) {
+      return res.status(400).json({ error: 'Invalid JSON request body' });
+    }
+    console.error('Unhandled Express error:', err);
+    return res.status(500).json({ error: 'Internal server error' });
+  });
 
   return app;
 }

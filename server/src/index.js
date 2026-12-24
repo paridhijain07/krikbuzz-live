@@ -5,6 +5,7 @@ import { defaultLlm } from './ai/llm.js';
 import { createApp } from './app.js';
 import { initSchema, pool, seedAdmin, seedDemoMatch } from './db/pool.js';
 import { getLeaderboard, scoreOverPredictions } from './routes/predictions.js';
+import { SlidingWindowLimiter } from './routes/chat.js';
 import { MatchRunner } from './sim/runner.js';
 import { WsHub } from './ws/hub.js';
 
@@ -43,7 +44,8 @@ async function start() {
   await demoRunner.loadState();
 
   const runners = new Map([['demo', demoRunner]]);
-  const app = createApp({ db: pool, runners, hub, llm: defaultLlm });
+  const askLimiter = new SlidingWindowLimiter({ maxRequests: 30, windowMs: 60_000 });
+  const app = createApp({ db: pool, runners, hub, llm: defaultLlm, askLimiter });
   const server = http.createServer(app);
   hub.attach(server);
 
