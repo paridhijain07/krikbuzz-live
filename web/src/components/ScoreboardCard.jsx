@@ -95,7 +95,7 @@ export function ScoreboardCard({
           </span>
           <span className="text-slate-300">T20 International Sim</span>
           <span className="text-slate-500">•</span>
-          <span className="text-emerald-300 font-mono-num text-[11px]">Cycle #{scoreboard.cycle}</span>
+          <span className="text-indigo-300 font-mono-num text-[11px]">Cycle #{scoreboard.cycle}</span>
         </div>
 
         <div className="flex items-center gap-2">
@@ -103,8 +103,8 @@ export function ScoreboardCard({
             className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full"
             style={{
               backgroundColor:
-                socketStatus === 'live' ? 'rgba(16,185,129,0.18)' : 'rgba(245,158,11,0.2)',
-              color: socketStatus === 'live' ? '#6ee7b7' : '#fcd34d',
+                socketStatus === 'live' ? 'rgba(99,102,241,0.24)' : 'rgba(245,158,11,0.2)',
+              color: socketStatus === 'live' ? '#c7d2fe' : '#fcd34d',
             }}
           >
             {socketStatus === 'live'
@@ -121,9 +121,9 @@ export function ScoreboardCard({
               aria-pressed={notificationsEnabled}
               className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer"
               style={{
-                borderColor: notificationsEnabled ? 'rgba(16,185,129,0.55)' : 'var(--hero-border)',
-                backgroundColor: notificationsEnabled ? 'rgba(16,185,129,0.2)' : 'var(--hero-chip)',
-                color: notificationsEnabled ? '#6ee7b7' : '#cbd5e1',
+                borderColor: notificationsEnabled ? 'rgba(129,140,248,0.6)' : 'var(--hero-border)',
+                backgroundColor: notificationsEnabled ? 'rgba(99,102,241,0.25)' : 'var(--hero-chip)',
+                color: notificationsEnabled ? '#c7d2fe' : '#cbd5e1',
               }}
             >
               <BellIcon className="w-3.5 h-3.5" />
@@ -145,7 +145,7 @@ export function ScoreboardCard({
                   <h1 className="text-lg sm:text-xl font-extrabold tracking-tight text-white truncate">
                     {scoreboard.battingTeam}
                   </h1>
-                  <span className="text-[11px] font-bold uppercase px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300">
+                  <span className="text-[11px] font-bold uppercase px-2 py-0.5 rounded-md bg-indigo-500/25 text-indigo-200 border border-indigo-400/25">
                     Inn {scoreboard.innings}
                   </span>
                 </div>
@@ -172,7 +172,7 @@ export function ScoreboardCard({
             {/* Status / Chase line + visual progress bar */}
             <div className="space-y-1.5 max-w-md">
               {scoreboard.result ? (
-                <p className="text-sm font-bold text-emerald-300">
+                <p className="text-sm font-bold text-amber-300">
                   {scoreboard.result} — next cycle begins shortly
                 </p>
               ) : scoreboard.innings === 2 && scoreboard.runsNeeded !== null ? (
@@ -191,7 +191,7 @@ export function ScoreboardCard({
                   className="h-full rounded-full transition-all duration-300"
                   style={{
                     width: `${progressPct}%`,
-                    background: 'linear-gradient(90deg, #10b981, #34d399)',
+                    background: 'linear-gradient(90deg, #6366f1, #38bdf8, #fbbf24)',
                   }}
                 />
               </div>
@@ -221,7 +221,7 @@ export function ScoreboardCard({
                 <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
                   {scoreboard.requiredRate !== null ? 'RRR' : 'Extras'}
                 </span>
-                <span className="text-base sm:text-lg font-extrabold font-mono-num text-emerald-300">
+                <span className="text-base sm:text-lg font-extrabold font-mono-num text-amber-300">
                   {scoreboard.requiredRate !== null
                     ? scoreboard.requiredRate.toFixed(2)
                     : activeInnings.extras.total}
@@ -243,7 +243,7 @@ export function ScoreboardCard({
                         <div key={b.name} className="flex items-center justify-between gap-2">
                           <span className="truncate font-semibold text-slate-100">
                             {b.name}
-                            {isStriker && <span className="text-emerald-400 ml-1">*</span>}
+                            {isStriker && <span className="text-amber-400 ml-1">*</span>}
                           </span>
                           <span className="font-mono-num text-slate-300 shrink-0">
                             <strong className="text-white">{b.runs}</strong>
@@ -263,7 +263,7 @@ export function ScoreboardCard({
                     <span className="text-slate-400 truncate">
                       Bowling: <strong className="text-slate-200">{currentBowler.name}</strong>
                     </span>
-                    <span className="font-mono-num text-emerald-300 font-bold shrink-0">
+                    <span className="font-mono-num text-amber-300 font-bold shrink-0">
                       {currentBowler.wickets}/{currentBowler.runs} ({currentBowler.overs})
                     </span>
                   </div>

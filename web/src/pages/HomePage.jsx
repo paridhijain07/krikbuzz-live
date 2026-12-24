@@ -38,8 +38,8 @@ export function HomePage() {
       {/* Broadcast Banner */}
       <section className="kb-hero p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
         <div className="space-y-2 max-w-xl">
-          <span className="inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-widest px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300">
-            <BoltIcon className="w-3.5 h-3.5" />
+          <span className="inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-widest px-3 py-1 rounded-full bg-indigo-500/25 text-indigo-200 border border-indigo-400/25">
+            <BoltIcon className="w-3.5 h-3.5 text-amber-300" />
             Real-Time WebSocket Broadcast
           </span>
           <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-white">
@@ -52,10 +52,7 @@ export function HomePage() {
         </div>
         <Link
           to="/match/demo"
-          className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-extrabold text-white shadow-lg shrink-0 transition-transform hover:-translate-y-0.5"
-          style={{
-            background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-          }}
+          className="kb-btn-primary inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-extrabold shrink-0"
         >
           Open Match Centre →
         </Link>
@@ -95,7 +92,7 @@ export function HomePage() {
               <Link
                 key={m.id}
                 to={`/match/${m.id}`}
-                className="kb-card p-5 block transition-all hover:-translate-y-0.5"
+                className="kb-card kb-card-hover p-5 block"
                 style={{ color: 'var(--text)' }}
               >
                 <div className="flex items-center justify-between gap-2 mb-4">

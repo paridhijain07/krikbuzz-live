@@ -162,7 +162,7 @@ export function BallFeed({ balls, loading }) {
                 )}
 
                 <div
-                  className="px-4 sm:px-5 py-3.5 flex gap-3.5 items-start transition-colors"
+                  className={`px-4 sm:px-5 py-3.5 flex gap-3.5 items-start transition-colors ${idx === 0 ? 'ball-enter' : ''}`}
                   style={{
                     backgroundColor: style.rowBg,
                     borderLeft: `3px solid ${style.accentBorder}`,

@@ -5,9 +5,9 @@ import { apiFetch } from '../services/api.js';
 import { CheckCircleIcon, TargetIcon } from './Icons.jsx';
 
 const BUCKETS = [
-  { id: '0-5', label: '0–5', sub: 'Tight over', accent: '#3b82f6' },
-  { id: '6-10', label: '6–10', sub: 'Par over', accent: '#10b981' },
-  { id: '11+', label: '11+', sub: 'Big over', accent: '#a855f7' },
+  { id: '0-5', label: '0–5', sub: 'Tight over', accent: '#38bdf8' },
+  { id: '6-10', label: '6–10', sub: 'Par over', accent: '#6366f1' },
+  { id: '11+', label: '11+', sub: 'Big over', accent: '#c084fc' },
 ];
 
 export function PredictionsPanel({ matchId, openOver, innings, cycle, leaderboardTrigger }) {

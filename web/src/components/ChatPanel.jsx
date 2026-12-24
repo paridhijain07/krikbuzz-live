@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { apiFetch } from '../services/api.js';
 import { ChatIcon, SendIcon } from './Icons.jsx';
 
-const AVATAR_COLORS = ['#10b981', '#3b82f6', '#8b5cf6', '#f59e0b', '#ec4899', '#06b6d4'];
+const AVATAR_COLORS = ['#6366f1', '#3b82f6', '#8b5cf6', '#f59e0b', '#ec4899', '#0ea5e9'];
 
 function getAvatarColor(name = '') {
   let hash = 0;
@@ -181,10 +181,7 @@ export function ChatPanel({ matchId, messages, loading, error }) {
               type="submit"
               disabled={sending || !text.trim()}
               aria-label="Send message"
-              className="px-3.5 py-2 rounded-xl text-sm font-bold text-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-45 shrink-0"
-              style={{
-                background: 'linear-gradient(135deg, #10b981, #059669)',
-              }}
+              className="kb-btn-primary px-3.5 py-2 rounded-xl text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-45 shrink-0"
             >
               <SendIcon className="w-4 h-4" />
               <span className="hidden sm:inline">Send</span>

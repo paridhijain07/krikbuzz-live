@@ -170,10 +170,7 @@ export function AskPanel({ matchId }) {
           <button
             type="submit"
             disabled={loading || question.trim().length < 2}
-            className="px-4 py-2 rounded-xl text-sm font-bold text-white cursor-pointer disabled:opacity-45 shrink-0"
-            style={{
-              background: 'linear-gradient(135deg, #10b981, #059669)',
-            }}
+            className="kb-btn-primary px-4 py-2 rounded-xl text-sm font-bold cursor-pointer disabled:opacity-45 shrink-0"
           >
             {loading ? '...' : 'Ask'}
           </button>

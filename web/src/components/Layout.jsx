@@ -37,7 +37,7 @@ export function Layout({ children }) {
               <span
                 className="w-8 h-8 rounded-xl flex items-center justify-center text-white shadow-sm"
                 style={{
-                  background: 'linear-gradient(135deg, #10b981 0%, #047857 100%)',
+                  background: 'var(--accent-gradient)',
                 }}
               >
                 <CricketLogoIcon className="w-4.5 h-4.5" />
@@ -149,10 +149,7 @@ export function Layout({ children }) {
                 </Link>
                 <Link
                   to="/signup"
-                  className="px-3.5 py-1.5 rounded-xl text-xs font-bold text-white shadow-sm transition-opacity hover:opacity-95"
-                  style={{
-                    background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-                  }}
+                  className="kb-btn-primary px-3.5 py-1.5 rounded-xl text-xs font-bold"
                 >
                   Sign up
                 </Link>

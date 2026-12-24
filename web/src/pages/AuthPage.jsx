@@ -39,7 +39,7 @@ export function AuthPage({ mode = 'login' }) {
         <div className="flex flex-col items-center text-center mb-6">
           <span
             className="w-12 h-12 rounded-2xl inline-flex items-center justify-center text-white shadow-md mb-3"
-            style={{ background: 'linear-gradient(135deg, #10b981 0%, #047857 100%)' }}
+            style={{ background: 'var(--accent-gradient)' }}
           >
             <CricketLogoIcon className="w-6 h-6" />
           </span>
@@ -145,10 +145,7 @@ export function AuthPage({ mode = 'login' }) {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full py-3 rounded-xl text-sm font-extrabold text-white shadow-sm cursor-pointer disabled:opacity-60 transition-opacity hover:opacity-95"
-            style={{
-              background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-            }}
+            className="kb-btn-primary w-full py-3 rounded-xl text-sm font-extrabold cursor-pointer disabled:opacity-60"
           >
             {submitting ? 'Please wait...' : isSignup ? 'Create fan account' : 'Log in'}
           </button>

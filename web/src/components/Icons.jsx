@@ -1,14 +1,14 @@
 const TEAM_THEMES = {
-  India: { code: 'IND', from: '#2563eb', to: '#1d4ed8', ring: 'rgba(59,130,246,0.45)' },
-  Australia: { code: 'AUS', from: '#eab308', to: '#15803d', ring: 'rgba(234,179,8,0.45)' },
-  England: { code: 'ENG', from: '#dc2626', to: '#1e3a8a', ring: 'rgba(220,38,38,0.4)' },
-  Pakistan: { code: 'PAK', from: '#16a34a', to: '#14532d', ring: 'rgba(22,163,74,0.45)' },
+  India: { code: 'IND', from: '#3b82f6', to: '#1d4ed8', ring: 'rgba(59,130,246,0.45)' },
+  Australia: { code: 'AUS', from: '#f59e0b', to: '#b45309', ring: 'rgba(245,158,11,0.45)' },
+  England: { code: 'ENG', from: '#e11d48', to: '#1e3a8a', ring: 'rgba(225,29,72,0.4)' },
+  Pakistan: { code: 'PAK', from: '#0ea5e9', to: '#1e40af', ring: 'rgba(14,165,233,0.45)' },
 };
 
 export function getTeamMeta(name = '') {
   if (TEAM_THEMES[name]) return TEAM_THEMES[name];
   const code = name.slice(0, 3).toUpperCase() || 'TM';
-  return { code, from: '#059669', to: '#0f766e', ring: 'rgba(16,185,129,0.4)' };
+  return { code, from: '#6366f1', to: '#2563eb', ring: 'rgba(99,102,241,0.45)' };
 }
 
 export function TeamCrest({ name, size = 'md', active = false }) {
