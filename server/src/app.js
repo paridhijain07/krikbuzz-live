@@ -3,10 +3,13 @@ import cors from 'cors';
 import { config } from './config.js';
 import { pool } from './db/pool.js';
 import { createAuthRouter } from './routes/auth.js';
-import { requireAdmin, requireAuth } from './middleware/auth.js';
+import { createMatchesRouter } from './routes/matches.js';
+import { MatchRunner } from './sim/runner.js';
 
-export function createApp({ db = pool } = {}) {
+export function createApp({ db = pool, runners = null } = {}) {
   const app = express();
+
+  const runnerMap = runners || new Map([['demo', new MatchRunner({ db, matchId: 'demo' })]]);
 
   app.use(
     cors({
@@ -17,6 +20,7 @@ export function createApp({ db = pool } = {}) {
   app.use(express.json({ limit: '64kb' }));
 
   app.locals.db = db;
+  app.locals.runners = runnerMap;
 
   app.get('/api/health', async (_req, res) => {
     try {
@@ -28,11 +32,7 @@ export function createApp({ db = pool } = {}) {
   });
 
   app.use('/api/auth', createAuthRouter({ db }));
-
-  // Placeholder admin simulate endpoint (fleshed out in Phase 3)
-  app.post('/api/matches/:id/simulate', requireAuth, requireAdmin, (req, res) => {
-    res.json({ status: 'ok', matchId: req.params.id });
-  });
+  app.use('/api/matches', createMatchesRouter({ db, runners: runnerMap }));
 
   return app;
 }
