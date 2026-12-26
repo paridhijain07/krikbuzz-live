@@ -176,6 +176,35 @@
   animation: row-in 220ms ease-out;
 }
 
+@keyframes next-ball-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.next-ball-bar {
+  transform-origin: left center;
+  animation: next-ball-fill 2.5s linear forwards;
+}
+
+@keyframes callout-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.callout-pop {
+  animation: callout-pop 200ms ease-out;
+}
+
 .kb-scroll::-webkit-scrollbar {
   width: 5px;
   height: 5px;

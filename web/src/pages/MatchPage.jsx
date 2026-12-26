@@ -1,15 +1,17 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { AskPanel } from '../components/AskPanel.jsx';
 import { BallFeed } from '../components/BallFeed.jsx';
 import { ChatPanel } from '../components/ChatPanel.jsx';
 import { LeaderboardPanel } from '../components/LeaderboardPanel.jsx';
+import { MomentumChart } from '../components/MomentumChart.jsx';
 import { PredictionsPanel } from '../components/PredictionsPanel.jsx';
 import { FullScorecard, ScoreboardCard } from '../components/ScoreboardCard.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useMatchSocket } from '../hooks/useMatchSocket.js';
 import { apiFetch } from '../services/api.js';
 import { computeClientScoreboard } from '../services/scoreboard.js';
+import { playBallSound, playPointsSound } from '../utils/sound.js';
 
 const DESKTOP_TABS = [
   { id: 'commentary', label: 'Commentary' },
@@ -43,10 +45,33 @@ export function MatchPage() {
   const [lastScoredOver, setLastScoredOver] = useState(null);
   const [leaderboardTrigger, setLeaderboardTrigger] = useState(0);
 
+  const [userPredictions, setUserPredictions] = useState([]);
   const [inningsSummary, setInningsSummary] = useState(null);
   const [desktopTab, setDesktopTab] = useState('commentary');
   const [mobileTab, setMobileTab] = useState('commentary');
   const [simulating, setSimulating] = useState(false);
+
+  const [soundEnabled, setSoundEnabled] = useState(() => {
+    try {
+      return localStorage.getItem('krikbuzz_sound') === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const soundEnabledRef = useRef(soundEnabled);
+  soundEnabledRef.current = soundEnabled;
+
+  const toggleSound = useCallback(() => {
+    setSoundEnabled((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('krikbuzz_sound', String(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  }, []);
 
   const notificationsSupported = typeof window !== 'undefined' && 'Notification' in window;
   const [notificationsEnabled, setNotificationsEnabled] = useState(() => {
@@ -105,6 +130,9 @@ export function MatchPage() {
       actualBucket: evt.actualBucket,
     });
     setLeaderboardTrigger((n) => n + 1);
+    if (soundEnabledRef.current) {
+      playPointsSound(10);
+    }
   }, []);
 
   const handleSummaryEvent = useCallback((evt) => {
@@ -117,6 +145,23 @@ export function MatchPage() {
     onSummary: handleSummaryEvent,
     onWicket: handleWicketNotification,
   });
+
+  // Play optional subtle sound cue on live boundaries/wickets
+  const lastSoundSeqRef = useRef(0);
+  useEffect(() => {
+    if (balls.length === 0) return;
+    const latest = balls[balls.length - 1];
+    if (lastSoundSeqRef.current === 0) {
+      lastSoundSeqRef.current = latest.seq;
+      return;
+    }
+    if (latest.seq > lastSoundSeqRef.current) {
+      lastSoundSeqRef.current = latest.seq;
+      if (soundEnabled && Date.now() - Date.parse(latest.createdAt) < 6000) {
+        playBallSound(latest);
+      }
+    }
+  }, [balls, soundEnabled]);
 
   useEffect(() => {
     let active = true;
@@ -181,6 +226,26 @@ export function MatchPage() {
     }
     return null;
   }, [balls, matchMeta]);
+
+  const currentOverStats = useMemo(() => {
+    if (!scoreboard || !scoreboard.cycleBalls?.length) return null;
+    const innBalls = scoreboard.cycleBalls.filter((b) => b.innings === scoreboard.innings);
+    if (innBalls.length === 0) return null;
+    const activeOver = innBalls[innBalls.length - 1].over;
+    const overBalls = innBalls.filter((b) => b.over === activeOver);
+    return {
+      over: activeOver,
+      runs: overBalls.reduce((sum, b) => sum + b.runs, 0),
+      legalBalls: overBalls.filter((b) => b.legal).length,
+    };
+  }, [scoreboard]);
+
+  const predictedOversForCurrentInnings = useMemo(() => {
+    if (!scoreboard) return [];
+    return userPredictions
+      .filter((p) => p.cycle === scoreboard.cycle && p.innings === scoreboard.innings)
+      .map((p) => p.over);
+  }, [userPredictions, scoreboard]);
 
   async function triggerSimulate(count) {
     setSimulating(true);
@@ -253,6 +318,8 @@ export function MatchPage() {
         notificationsEnabled={notificationsEnabled}
         onToggleNotifications={toggleNotifications}
         notificationsSupported={notificationsSupported}
+        soundEnabled={soundEnabled}
+        onToggleSound={toggleSound}
       />
 
       {inningsSummary && (
@@ -282,7 +349,7 @@ export function MatchPage() {
         </section>
       )}
 
-      {/* Mobile underline navigation bar */}
+      {/* Mobile underline navigation */}
       <div
         className="flex border-b overflow-x-auto kb-scroll lg:hidden"
         style={{ borderColor: 'var(--border)' }}
@@ -310,10 +377,20 @@ export function MatchPage() {
         })}
       </div>
 
-      {/* Main 8/4 Editorial Grid (Cricinfo / Athletic proportions) */}
+      {/* Main 8/4 Editorial Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        <div className="lg:col-span-8 space-y-3">
-          {/* Desktop underline sub-navigation */}
+        <div className="lg:col-span-8 space-y-4">
+          {/* Interactive Over-by-Over Manhattan Momentum Chart */}
+          {scoreboard && (
+            <MomentumChart
+              balls={scoreboard.cycleBalls || []}
+              innings={scoreboard.innings}
+              battingTeam={scoreboard.battingTeam}
+              predictedOvers={predictedOversForCurrentInnings}
+            />
+          )}
+
+          {/* Desktop underline tabs */}
           <div
             className="hidden lg:flex border-b gap-5"
             style={{ borderColor: 'var(--border)' }}
@@ -365,6 +442,8 @@ export function MatchPage() {
               innings={scoreboard?.innings || 1}
               cycle={scoreboard?.cycle || 1}
               leaderboardTrigger={leaderboardTrigger}
+              currentOverStats={currentOverStats}
+              onPredictionsChange={setUserPredictions}
             />
             <LeaderboardPanel
               leaderboard={leaderboard}

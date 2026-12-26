@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 function getOutcome(ball) {
   if (ball.wicket) {
     return {
@@ -63,38 +65,91 @@ function getOutcome(ball) {
 }
 
 export function BallFeed({ balls, loading }) {
+  const [filter, setFilter] = useState('all'); // 'all' | 'boundaries' | 'wickets'
+
   const overTotals = new Map();
+  let boundaryCount = 0;
+  let wicketCount = 0;
+
   for (const b of balls) {
     const key = `${b.innings}-${b.over}`;
     const entry = overTotals.get(key) || { runs: 0, wickets: 0 };
     entry.runs += b.runs;
-    if (b.wicket) entry.wickets += 1;
+    if (b.wicket) {
+      entry.wickets += 1;
+      wicketCount += 1;
+    }
+    if (!b.extraType && (b.runs === 4 || b.runs === 6)) {
+      boundaryCount += 1;
+    }
     overTotals.set(key, entry);
   }
 
-  const recent = [...balls].reverse().slice(0, 50);
+  const filtered = [...balls]
+    .reverse()
+    .filter((b) => {
+      if (filter === 'boundaries') return !b.extraType && (b.runs === 4 || b.runs === 6);
+      if (filter === 'wickets') return Boolean(b.wicket);
+      return true;
+    })
+    .slice(0, 50);
 
   return (
     <section className="panel overflow-hidden" aria-label="Ball by ball commentary">
-      {loading && recent.length === 0 ? (
+      {/* Interactive Filter Strip */}
+      <div
+        className="px-4 py-2.5 border-b flex flex-wrap items-center justify-between gap-2"
+        style={{ borderColor: 'var(--border)', backgroundColor: 'var(--surface-subtle)' }}
+      >
+        <div className="flex items-center gap-1.5" role="group" aria-label="Filter commentary">
+          {[
+            { id: 'all', label: `All (${balls.length})` },
+            { id: 'boundaries', label: `4s & 6s (${boundaryCount})` },
+            { id: 'wickets', label: `Wickets (${wicketCount})` },
+          ].map((opt) => {
+            const active = filter === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setFilter(opt.id)}
+                className="px-2.5 py-1 rounded text-xs font-semibold border transition-colors cursor-pointer tabular-nums"
+                style={{
+                  backgroundColor: active ? 'var(--ink)' : 'var(--surface)',
+                  color: active ? 'var(--ink-text)' : 'var(--text-secondary)',
+                  borderColor: active ? 'var(--ink)' : 'var(--border)',
+                }}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {loading && balls.length === 0 ? (
         <div className="p-4 space-y-3 animate-pulse" aria-busy="true">
           {[1, 2, 3, 4].map((i) => (
             <div key={i} className="h-14 rounded" style={{ backgroundColor: 'var(--surface-muted)' }} />
           ))}
         </div>
-      ) : recent.length === 0 ? (
-        <p className="py-12 px-4 text-center text-sm" style={{ color: 'var(--text-muted)' }}>
-          No deliveries yet. Waiting for the opening ball…
+      ) : filtered.length === 0 ? (
+        <p className="py-10 px-4 text-center text-sm" style={{ color: 'var(--text-muted)' }}>
+          {balls.length === 0
+            ? 'No deliveries yet. Waiting for the opening ball…'
+            : `No ${filter} yet in this cycle.`}
         </p>
       ) : (
         <ol className="divide-y list-none m-0 p-0" style={{ borderColor: 'var(--border)' }}>
-          {recent.map((ball, idx) => {
+          {filtered.map((ball, idx) => {
             const out = getOutcome(ball);
             const overInfo = overTotals.get(`${ball.innings}-${ball.over}`);
             const isOverEnd =
+              filter === 'all' &&
               ball.legal &&
               ball.ball === 6 &&
-              (idx === 0 || recent[idx - 1].over !== ball.over || recent[idx - 1].innings !== ball.innings);
+              (idx === 0 || filtered[idx - 1].over !== ball.over || filtered[idx - 1].innings !== ball.innings);
 
             return (
               <li key={ball.seq} style={{ borderColor: 'var(--border)' }}>

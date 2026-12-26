@@ -5,6 +5,7 @@ import { apiFetch } from '../services/api.js';
 import { SendIcon } from './Icons.jsx';
 
 const NAME_COLORS = ['#c81e2b', '#1d4ed8', '#b45309', '#0f766e', '#6d28d9', '#374151'];
+const QUICK_CHANTS = ['What a shot!', 'BIG SIX!', 'WICKET!', 'Tight over!', 'What a match!'];
 
 function getNameColor(name = '') {
   let hash = 0;
@@ -35,9 +36,8 @@ export function ChatPanel({ matchId, messages, loading, error }) {
     if (el) el.scrollTop = el.scrollHeight;
   }, [messages.length]);
 
-  async function handleSubmit(e) {
-    e.preventDefault();
-    const trimmed = text.trim();
+  async function sendMessage(rawText) {
+    const trimmed = rawText.trim();
     if (!trimmed) return;
     setSending(true);
     setSendError('');
@@ -54,11 +54,16 @@ export function ChatPanel({ matchId, messages, loading, error }) {
     }
   }
 
+  function handleSubmit(e) {
+    e.preventDefault();
+    sendMessage(text);
+  }
+
   return (
     <section className="panel overflow-hidden flex flex-col" aria-label="Live fan chat">
       <div
         className="px-4 py-3 border-b flex items-center justify-between gap-2"
-        style={{ borderColor: 'var(--border)' }}
+        style={{ borderColor: 'var(--border)', backgroundColor: 'var(--surface-subtle)' }}
       >
         <h2 className="text-xs font-bold uppercase tracking-wider">Fan Chat</h2>
         <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
@@ -68,7 +73,7 @@ export function ChatPanel({ matchId, messages, loading, error }) {
 
       <div
         ref={listRef}
-        className="px-4 py-3 h-72 overflow-y-auto kb-scroll space-y-2.5"
+        className="px-4 py-3 h-64 overflow-y-auto kb-scroll space-y-2.5"
         style={{ backgroundColor: 'var(--surface-subtle)' }}
         aria-live="polite"
       >
@@ -78,7 +83,7 @@ export function ChatPanel({ matchId, messages, loading, error }) {
           <p role="alert" className="text-xs" style={{ color: 'var(--danger)' }}>{error}</p>
         ) : messages.length === 0 ? (
           <p className="text-xs py-10 text-center" style={{ color: 'var(--text-muted)' }}>
-            No fan messages yet. Say something about the match!
+            No fan messages yet. Tap a chant below or write your own!
           </p>
         ) : (
           messages.map((m) => (
@@ -96,11 +101,32 @@ export function ChatPanel({ matchId, messages, loading, error }) {
         )}
       </div>
 
-      <div className="p-3 border-t" style={{ borderColor: 'var(--border)' }}>
+      <div className="p-3 border-t space-y-2" style={{ borderColor: 'var(--border)' }}>
+        {user && (
+          <div className="flex items-center gap-1.5 overflow-x-auto kb-scroll pb-0.5">
+            {QUICK_CHANTS.map((chant) => (
+              <button
+                key={chant}
+                type="button"
+                disabled={sending}
+                onClick={() => sendMessage(chant)}
+                className="px-2 py-0.5 rounded text-[11px] font-medium border shrink-0 cursor-pointer transition-colors disabled:opacity-40"
+                style={{
+                  backgroundColor: 'var(--surface-subtle)',
+                  borderColor: 'var(--border)',
+                  color: 'var(--text-secondary)',
+                }}
+              >
+                {chant}
+              </button>
+            ))}
+          </div>
+        )}
+
         {sendError && (
           <p
             role="alert"
-            className="text-xs font-medium px-2.5 py-1.5 rounded mb-2 border"
+            className="text-xs font-medium px-2.5 py-1.5 rounded border"
             style={{ backgroundColor: 'var(--danger-soft)', borderColor: 'var(--brand-border)', color: 'var(--danger)' }}
           >
             {sendError}
