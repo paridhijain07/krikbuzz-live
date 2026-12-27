@@ -25,6 +25,10 @@ function computeInnings(balls, target = null) {
   let completed = false;
   let endReason = null;
 
+  let partnershipRuns = 0;
+  let partnershipBalls = 0;
+  const fallOfWickets = [];
+
   const battersMap = new Map();
   const bowlersMap = new Map();
 
@@ -32,8 +36,11 @@ function computeInnings(balls, target = null) {
     if (completed) break;
     const batterRuns = getBatterRuns(ball);
     runs += ball.runs;
-    if (ball.legal) legalBalls += 1;
-    if (ball.wicket) wickets += 1;
+    partnershipRuns += ball.runs;
+    if (ball.legal) {
+      legalBalls += 1;
+      partnershipBalls += 1;
+    }
     if (ball.extraType === 'wide') wides += 1;
     if (ball.extraType === 'noball') noballs += 1;
     if (batterRuns === 4) fours += 1;
@@ -73,6 +80,18 @@ function computeInnings(balls, target = null) {
       if (ball.wicket) bw.wickets += 1;
     }
 
+    if (ball.wicket) {
+      wickets += 1;
+      fallOfWickets.push({
+        wicketNo: wickets,
+        runs,
+        over: formatOvers(legalBalls),
+        batter: ball.batter,
+      });
+      partnershipRuns = 0;
+      partnershipBalls = 0;
+    }
+
     if (target !== null && runs >= target) {
       completed = true;
       endReason = 'target_reached';
@@ -106,6 +125,8 @@ function computeInnings(balls, target = null) {
     extras: { total: wides + noballs, wides, noballs },
     completed,
     endReason,
+    currentPartnership: { runs: partnershipRuns, balls: partnershipBalls },
+    fallOfWickets,
     batters: [...battersMap.values()],
     bowlers: [...bowlersMap.values()].map((bw) => ({
       ...bw,
@@ -113,6 +134,48 @@ function computeInnings(balls, target = null) {
       economy: bw.legalBalls === 0 ? 0 : (bw.runs * 6) / bw.legalBalls,
     })),
   };
+}
+
+export function computeWinProbability(sb) {
+  if (!sb) return { team1Pct: 50, team2Pct: 50 };
+
+  if (sb.completed) {
+    if (sb.target !== null && sb.innings2.runs >= sb.target) {
+      return { team1Pct: 0, team2Pct: 100 };
+    }
+    if (sb.innings2.runs === sb.innings1.runs) {
+      return { team1Pct: 50, team2Pct: 50 };
+    }
+    return { team1Pct: 100, team2Pct: 0 };
+  }
+
+  // Innings 1: compare projected score & wickets in hand against T20 par (~168)
+  if (sb.innings === 1) {
+    if (sb.legalBalls < 6) return { team1Pct: 50, team2Pct: 50 };
+    const projected = sb.runRate * 20;
+    const parScore = 168;
+    const wicketsPenalty = sb.wickets * 4.5;
+    const oversFactor = Math.min(1, sb.legalBalls / 60);
+    const delta = ((projected - parScore) * 0.45 - wicketsPenalty + 12) * oversFactor;
+    const team1Pct = Math.round(Math.max(18, Math.min(82, 50 + delta)));
+    return { team1Pct, team2Pct: 100 - team1Pct };
+  }
+
+  // Innings 2 chase: evaluate RRR vs realistic chase rate & wickets in hand
+  const wicketsInHand = Math.max(0, MAX_WICKETS - sb.wickets);
+  const runsNeeded = sb.runsNeeded ?? 0;
+  const ballsRemaining = sb.ballsRemaining ?? 0;
+  if (runsNeeded <= 0) return { team1Pct: 0, team2Pct: 100 };
+  if (ballsRemaining <= 0 || wicketsInHand === 0) return { team1Pct: 100, team2Pct: 0 };
+
+  const rrr = (runsNeeded * 6) / ballsRemaining;
+  // Base chaseable rate scales with wickets in hand (~9.5 with 8+ wkts, ~5.5 with 2 wkts)
+  const parChaseRate = 4.8 + wicketsInHand * 0.62;
+  const rateAdvantage = parChaseRate - rrr;
+  const logit = rateAdvantage * 0.42 + (wicketsInHand - 5) * 0.16;
+  const team2Raw = 100 / (1 + Math.exp(-logit));
+  const team2Pct = Math.round(Math.max(4, Math.min(96, team2Raw)));
+  return { team1Pct: 100 - team2Pct, team2Pct };
 }
 
 export function computeClientScoreboard(balls, teams = ['India', 'Australia'], fallbackCycle = 1) {
@@ -154,7 +217,7 @@ export function computeClientScoreboard(balls, teams = ['India', 'Australia'], f
     }
   }
 
-  return {
+  const base = {
     cycle: activeCycle,
     teams,
     innings: currentInnings,
@@ -182,5 +245,10 @@ export function computeClientScoreboard(balls, teams = ['India', 'Australia'], f
     cycleBalls,
     innings1,
     innings2,
+  };
+
+  return {
+    ...base,
+    winProbability: computeWinProbability(base),
   };
 }

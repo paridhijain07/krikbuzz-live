@@ -60,11 +60,24 @@ export function LeaderboardPanel({ leaderboard, loading, error, lastScoredOver }
                   >
                     {entry.rank}
                   </td>
-                  <td className="py-2.5 px-2 font-semibold truncate max-w-[140px]">
-                    {entry.name}
+                  <td className="py-2.5 px-2 font-semibold truncate max-w-[155px]">
+                    <span>{entry.name}</span>
                     {isMe && <span className="ml-1 text-[10px] font-bold" style={{ color: 'var(--brand)' }}>(You)</span>}
+                    {entry.streak >= 2 && (
+                      <span
+                        title={`${entry.streak} consecutive scoring overs`}
+                        className="ml-1.5 text-[10px] font-bold px-1.5 py-0.5 rounded"
+                        style={{ backgroundColor: 'var(--six-soft)', color: 'var(--six)' }}
+                      >
+                        {entry.streak}x streak
+                      </span>
+                    )}
                   </td>
-                  <td className="py-2.5 px-2 text-right" style={{ color: 'var(--text-muted)' }}>
+                  <td
+                    className="py-2.5 px-2 text-right"
+                    style={{ color: 'var(--text-muted)' }}
+                    title={entry.accuracy !== undefined ? `${entry.accuracy}% hit rate` : undefined}
+                  >
                     {entry.exactHits}
                   </td>
                   <td className="py-2.5 pl-2 pr-4 text-right font-bold" style={{ color: 'var(--text)' }}>

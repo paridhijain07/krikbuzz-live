@@ -15,6 +15,8 @@ export async function getLeaderboard(db, matchId) {
             u.name,
             COALESCE(SUM(COALESCE(p.points, 0)), 0)::int AS points,
             COUNT(p.id)::int AS predictions_count,
+            COUNT(p.id) FILTER (WHERE p.points IS NOT NULL)::int AS scored_count,
+            COUNT(p.id) FILTER (WHERE p.points > 0)::int AS hit_count,
             COUNT(p.id) FILTER (WHERE p.points = 10)::int AS exact_hits
      FROM predictions p
      JOIN users u ON u.id = p.user_id
@@ -25,14 +27,44 @@ export async function getLeaderboard(db, matchId) {
     [matchId]
   );
 
-  return res.rows.map((r, idx) => ({
-    rank: idx + 1,
-    userId: Number(r.user_id),
-    name: r.name,
-    points: Number(r.points),
-    predictionsCount: Number(r.predictions_count),
-    exactHits: Number(r.exact_hits),
-  }));
+  // Compute current active scoring streak (consecutive recent scored overs with points > 0)
+  const userIds = res.rows.map((r) => Number(r.user_id));
+  const streakMap = new Map();
+  if (userIds.length > 0) {
+    const recentRes = await db.query(
+      `SELECT user_id, points
+       FROM predictions
+       WHERE match_id = $1 AND user_id = ANY($2::int[]) AND points IS NOT NULL
+       ORDER BY user_id ASC, cycle DESC, innings DESC, over DESC`,
+      [matchId, userIds]
+    );
+    const doneUsers = new Set();
+    for (const row of recentRes.rows) {
+      const uid = Number(row.user_id);
+      if (doneUsers.has(uid)) continue;
+      if (Number(row.points) > 0) {
+        streakMap.set(uid, (streakMap.get(uid) || 0) + 1);
+      } else {
+        doneUsers.add(uid);
+      }
+    }
+  }
+
+  return res.rows.map((r, idx) => {
+    const uid = Number(r.user_id);
+    const scoredCount = Number(r.scored_count || 0);
+    const hitCount = Number(r.hit_count || 0);
+    return {
+      rank: idx + 1,
+      userId: uid,
+      name: r.name,
+      points: Number(r.points),
+      predictionsCount: Number(r.predictions_count),
+      exactHits: Number(r.exact_hits),
+      streak: streakMap.get(uid) || 0,
+      accuracy: scoredCount > 0 ? Math.round((hitCount / scoredCount) * 100) : 0,
+    };
+  });
 }
 
 export async function scoreOverPredictions(db, { matchId, cycle, innings, over, runs }) {

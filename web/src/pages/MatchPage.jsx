@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { AskPanel } from '../components/AskPanel.jsx';
 import { BallFeed } from '../components/BallFeed.jsx';
 import { ChatPanel } from '../components/ChatPanel.jsx';
+import { FanPollCard } from '../components/FanPollCard.jsx';
 import { LeaderboardPanel } from '../components/LeaderboardPanel.jsx';
 import { MomentumChart } from '../components/MomentumChart.jsx';
 import { PredictionsPanel } from '../components/PredictionsPanel.jsx';
@@ -27,6 +28,12 @@ const MOBILE_TABS = [
   { id: 'ask', label: 'Ask' },
 ];
 
+const SPEED_OPTIONS = [
+  { label: '0.5s', ms: 500 },
+  { label: '1s', ms: 1000 },
+  { label: '2.5s', ms: 2500 },
+];
+
 export function MatchPage() {
   const { id: matchId = 'demo' } = useParams();
   const { user } = useAuth();
@@ -44,6 +51,10 @@ export function MatchPage() {
   const [lbError, setLbError] = useState('');
   const [lastScoredOver, setLastScoredOver] = useState(null);
   const [leaderboardTrigger, setLeaderboardTrigger] = useState(0);
+
+  const [poll, setPoll] = useState(null);
+  const [viewerCount, setViewerCount] = useState(0);
+  const [simStatus, setSimStatus] = useState({ running: true, intervalMs: 2500 });
 
   const [userPredictions, setUserPredictions] = useState([]);
   const [inningsSummary, setInningsSummary] = useState(null);
@@ -139,14 +150,26 @@ export function MatchPage() {
     setInningsSummary(evt);
   }, []);
 
+  const handlePollEvent = useCallback((evt) => {
+    setPoll((prev) => ({
+      ...evt,
+      userVote: prev && prev.cycle === evt.cycle ? prev.userVote : null,
+    }));
+  }, []);
+
+  const handleSimStatusEvent = useCallback((evt) => {
+    setSimStatus({ running: Boolean(evt.running), intervalMs: Number(evt.intervalMs || 2500) });
+  }, []);
+
   const { balls, status } = useMatchSocket(matchId, {
     onChat: handleChatMessage,
     onLeaderboard: handleLeaderboardEvent,
     onSummary: handleSummaryEvent,
     onWicket: handleWicketNotification,
+    onPoll: handlePollEvent,
+    onSimStatus: handleSimStatusEvent,
   });
 
-  // Play optional subtle sound cue on live boundaries/wickets
   const lastSoundSeqRef = useRef(0);
   useEffect(() => {
     if (balls.length === 0) return;
@@ -168,6 +191,14 @@ export function MatchPage() {
     setMetaLoading(true);
     setChatLoading(true);
     setLbLoading(true);
+
+    const voterId = (() => {
+      try {
+        return localStorage.getItem('krikbuzz_voter_id') || '';
+      } catch {
+        return '';
+      }
+    })();
 
     apiFetch(`/api/matches/${matchId}`)
       .then((data) => {
@@ -211,8 +242,28 @@ export function MatchPage() {
         if (active) setLbLoading(false);
       });
 
+    apiFetch(`/api/matches/${matchId}/poll?voterId=${encodeURIComponent(voterId)}`)
+      .then((data) => {
+        if (active) setPoll(data);
+      })
+      .catch(() => {});
+
+    const fetchStats = () =>
+      apiFetch(`/api/matches/${matchId}/stats`)
+        .then((data) => {
+          if (active) {
+            setViewerCount(data.viewerCount || 0);
+            setSimStatus({ running: Boolean(data.running), intervalMs: data.intervalMs || 2500 });
+          }
+        })
+        .catch(() => {});
+
+    fetchStats();
+    const statsTimer = setInterval(fetchStats, 10_000);
+
     return () => {
       active = false;
+      clearInterval(statsTimer);
     };
   }, [matchId]);
 
@@ -226,6 +277,23 @@ export function MatchPage() {
     }
     return null;
   }, [balls, matchMeta]);
+
+  // Refresh poll whenever a new cycle begins
+  const activeCycle = scoreboard?.cycle;
+  useEffect(() => {
+    if (!activeCycle) return;
+    if (poll && poll.cycle === activeCycle) return;
+    const voterId = (() => {
+      try {
+        return localStorage.getItem('krikbuzz_voter_id') || '';
+      } catch {
+        return '';
+      }
+    })();
+    apiFetch(`/api/matches/${matchId}/poll?voterId=${encodeURIComponent(voterId)}`)
+      .then((data) => setPoll(data))
+      .catch(() => {});
+  }, [matchId, activeCycle, poll]);
 
   const currentOverStats = useMemo(() => {
     if (!scoreboard || !scoreboard.cycleBalls?.length) return null;
@@ -261,6 +329,21 @@ export function MatchPage() {
     }
   }
 
+  async function updateControls(body) {
+    setSimulating(true);
+    try {
+      const res = await apiFetch(`/api/matches/${matchId}/controls`, {
+        method: 'POST',
+        body,
+      });
+      setSimStatus({ running: Boolean(res.running), intervalMs: res.intervalMs });
+    } catch {
+      // ignore
+    } finally {
+      setSimulating(false);
+    }
+  }
+
   return (
     <div className="space-y-4">
       {(status === 'reconnecting' || status === 'offline') && (
@@ -280,20 +363,46 @@ export function MatchPage() {
         </div>
       )}
 
+      {/* Admin Live Demo Controls Bar */}
       {user?.role === 'admin' && (
         <div
           className="panel px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs"
           style={{ backgroundColor: 'var(--surface-subtle)' }}
         >
           <span className="font-bold uppercase tracking-wider" style={{ color: 'var(--text-secondary)' }}>
-            Admin Controls
+            Admin · {simStatus.running ? `Running (${simStatus.intervalMs}ms)` : 'Paused'}
           </span>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              disabled={simulating}
+              onClick={() => updateControls({ action: simStatus.running ? 'pause' : 'resume' })}
+              className="px-2.5 py-1 rounded text-xs font-semibold border cursor-pointer disabled:opacity-50"
+              style={{ borderColor: 'var(--border-strong)', backgroundColor: 'var(--surface)', color: 'var(--text)' }}
+            >
+              {simStatus.running ? 'Pause' : 'Resume'}
+            </button>
+            {SPEED_OPTIONS.map((opt) => (
+              <button
+                key={opt.ms}
+                type="button"
+                disabled={simulating}
+                onClick={() => updateControls({ intervalMs: opt.ms })}
+                className="px-2 py-1 rounded text-xs font-semibold border cursor-pointer disabled:opacity-50"
+                style={{
+                  borderColor: simStatus.intervalMs === opt.ms ? 'var(--ink)' : 'var(--border)',
+                  backgroundColor: simStatus.intervalMs === opt.ms ? 'var(--ink)' : 'var(--surface)',
+                  color: simStatus.intervalMs === opt.ms ? 'var(--ink-text)' : 'var(--text-secondary)',
+                }}
+              >
+                {opt.label}
+              </button>
+            ))}
             <button
               type="button"
               disabled={simulating}
               onClick={() => triggerSimulate(1)}
-              className="btn-ink px-3 py-1 rounded text-xs font-semibold cursor-pointer disabled:opacity-50"
+              className="btn-ink px-2.5 py-1 rounded text-xs font-semibold cursor-pointer disabled:opacity-50"
             >
               +1 Ball
             </button>
@@ -301,7 +410,7 @@ export function MatchPage() {
               type="button"
               disabled={simulating}
               onClick={() => triggerSimulate(6)}
-              className="px-3 py-1 rounded text-xs font-semibold border cursor-pointer disabled:opacity-50"
+              className="px-2.5 py-1 rounded text-xs font-semibold border cursor-pointer disabled:opacity-50"
               style={{ borderColor: 'var(--border-strong)', backgroundColor: 'var(--surface)', color: 'var(--text)' }}
             >
               +6 Balls
@@ -315,6 +424,7 @@ export function MatchPage() {
         loading={metaLoading && balls.length === 0}
         error={metaError}
         socketStatus={status}
+        viewerCount={viewerCount}
         notificationsEnabled={notificationsEnabled}
         onToggleNotifications={toggleNotifications}
         notificationsSupported={notificationsSupported}
@@ -349,7 +459,7 @@ export function MatchPage() {
         </section>
       )}
 
-      {/* Mobile underline navigation */}
+      {/* Mobile underline tabs */}
       <div
         className="flex border-b overflow-x-auto kb-scroll lg:hidden"
         style={{ borderColor: 'var(--border)' }}
@@ -380,17 +490,16 @@ export function MatchPage() {
       {/* Main 8/4 Editorial Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         <div className="lg:col-span-8 space-y-4">
-          {/* Interactive Over-by-Over Manhattan Momentum Chart */}
           {scoreboard && (
             <MomentumChart
               balls={scoreboard.cycleBalls || []}
               innings={scoreboard.innings}
+              teams={scoreboard.teams}
               battingTeam={scoreboard.battingTeam}
               predictedOvers={predictedOversForCurrentInnings}
             />
           )}
 
-          {/* Desktop underline tabs */}
           <div
             className="hidden lg:flex border-b gap-5"
             style={{ borderColor: 'var(--border)' }}
@@ -445,6 +554,7 @@ export function MatchPage() {
               currentOverStats={currentOverStats}
               onPredictionsChange={setUserPredictions}
             />
+            <FanPollCard matchId={matchId} poll={poll} onPollUpdate={setPoll} />
             <LeaderboardPanel
               leaderboard={leaderboard}
               loading={lbLoading}

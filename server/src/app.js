@@ -68,7 +68,7 @@ export function createApp({
     });
 
   app.use('/api/auth', resolvedAuthLimit, createAuthRouter({ db }));
-  app.use('/api/matches', createMatchesRouter({ db, runners: runnerMap }));
+  app.use('/api/matches', createMatchesRouter({ db, runners: runnerMap, hub }));
   app.use('/api/matches', createPredictionsRouter({ db }));
   app.use('/api/matches', createChatRouter({ db, hub, llm, limiter: chatLimiter }));
   app.use('/api/matches', createAskRouter({ db, llm, rateLimiter: askLimiter }));

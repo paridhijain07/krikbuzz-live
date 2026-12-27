@@ -23,7 +23,10 @@ function saveCachedBalls(matchId, balls) {
   }
 }
 
-export function useMatchSocket(matchId, { onChat, onLeaderboard, onSummary, onWicket } = {}) {
+export function useMatchSocket(
+  matchId,
+  { onChat, onLeaderboard, onSummary, onWicket, onPoll, onSimStatus } = {}
+) {
   const [balls, setBalls] = useState(() => loadCachedBalls(matchId));
   const [status, setStatus] = useState('connecting'); // connecting | live | reconnecting | offline
   const [lastSeq, setLastSeq] = useState(() => {
@@ -32,8 +35,8 @@ export function useMatchSocket(matchId, { onChat, onLeaderboard, onSummary, onWi
   });
 
   const lastSeqRef = useRef(lastSeq);
-  const callbacksRef = useRef({ onChat, onLeaderboard, onSummary, onWicket });
-  callbacksRef.current = { onChat, onLeaderboard, onSummary, onWicket };
+  const callbacksRef = useRef({ onChat, onLeaderboard, onSummary, onWicket, onPoll, onSimStatus });
+  callbacksRef.current = { onChat, onLeaderboard, onSummary, onWicket, onPoll, onSimStatus };
 
   useEffect(() => {
     const cached = loadCachedBalls(matchId);
@@ -134,6 +137,16 @@ export function useMatchSocket(matchId, { onChat, onLeaderboard, onSummary, onWi
 
         if (msg.type === 'innings_summary') {
           callbacksRef.current.onSummary?.(msg);
+          return;
+        }
+
+        if (msg.type === 'poll') {
+          callbacksRef.current.onPoll?.(msg);
+          return;
+        }
+
+        if (msg.type === 'sim_status') {
+          callbacksRef.current.onSimStatus?.(msg);
         }
       };
 

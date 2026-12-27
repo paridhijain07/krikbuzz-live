@@ -279,4 +279,17 @@ export class MatchRunner {
       this.timer = null;
     }
   }
+
+  setIntervalMs(ms) {
+    const safe = Math.max(300, Math.min(15_000, Math.floor(Number(ms) || 2500)));
+    this.intervalMs = safe;
+    return this.intervalMs;
+  }
+
+  getStatus() {
+    return {
+      running: this.running,
+      intervalMs: this.intervalMs,
+    };
+  }
 }

@@ -53,6 +53,7 @@ export function ScoreboardCard({
   loading,
   error,
   socketStatus,
+  viewerCount = 0,
   notificationsEnabled,
   onToggleNotifications,
   notificationsSupported,
@@ -147,6 +148,14 @@ export function ScoreboardCard({
           <span className="tabular-nums" style={{ color: 'var(--text-muted)' }}>
             Cycle {scoreboard.cycle}
           </span>
+          {viewerCount > 0 && (
+            <>
+              <span style={{ color: 'var(--border-strong)' }}>•</span>
+              <span className="tabular-nums" style={{ color: 'var(--text-muted)' }}>
+                {viewerCount} watching
+              </span>
+            </>
+          )}
         </div>
 
         <div className="flex items-center gap-2">
@@ -326,6 +335,33 @@ export function ScoreboardCard({
               style={{ width: `${progressPct}%`, backgroundColor: 'var(--brand)' }}
             />
           </div>
+
+          {/* Live Win Probability Bar */}
+          {scoreboard.winProbability && (
+            <div className="pt-2">
+              <div className="flex items-center justify-between text-[11px] font-bold tabular-nums mb-1">
+                <span style={{ color: '#1d4ed8' }}>
+                  {scoreboard.teams[0]} {scoreboard.winProbability.team1Pct}%
+                </span>
+                <span className="uppercase tracking-wider text-[10px] font-semibold" style={{ color: 'var(--text-muted)' }}>
+                  Win Probability
+                </span>
+                <span style={{ color: '#d97706' }}>
+                  {scoreboard.winProbability.team2Pct}% {scoreboard.teams[1]}
+                </span>
+              </div>
+              <div className="h-1.5 w-full rounded-full overflow-hidden flex" aria-hidden="true">
+                <div
+                  className="h-full transition-all duration-500"
+                  style={{ width: `${scoreboard.winProbability.team1Pct}%`, backgroundColor: '#1d4ed8' }}
+                />
+                <div
+                  className="h-full transition-all duration-500"
+                  style={{ width: `${scoreboard.winProbability.team2Pct}%`, backgroundColor: '#d97706' }}
+                />
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
@@ -354,6 +390,14 @@ export function ScoreboardCard({
               );
             })}
           </div>
+          {activeInnings.currentPartnership && activeInnings.currentPartnership.balls > 0 && (
+            <span style={{ color: 'var(--text-muted)' }}>
+              P&apos;ship:{' '}
+              <strong style={{ color: 'var(--text)' }}>
+                {activeInnings.currentPartnership.runs} ({activeInnings.currentPartnership.balls})
+              </strong>
+            </span>
+          )}
           {currentBowler && (
             <span style={{ color: 'var(--text-muted)' }}>
               Bowler:{' '}
@@ -525,6 +569,21 @@ export function FullScorecard({ scoreboard }) {
                 Total: <strong style={{ color: 'var(--text)' }}>{inn.runs}/{inn.wickets}</strong> ({inn.overs} ov, CRR {inn.runRate.toFixed(2)})
               </span>
             </div>
+            {inn.fallOfWickets && inn.fallOfWickets.length > 0 && (
+              <div
+                className="px-4 py-2.5 border-t text-xs"
+                style={{ borderColor: 'var(--border)', backgroundColor: 'var(--surface)' }}
+              >
+                <span className="font-bold uppercase tracking-wider text-[10px] mr-2" style={{ color: 'var(--text-muted)' }}>
+                  Fall of wickets:
+                </span>
+                <span className="leading-relaxed tabular-nums" style={{ color: 'var(--text-secondary)' }}>
+                  {inn.fallOfWickets
+                    .map((f) => `${f.wicketNo}-${f.runs} (${f.batter}, ${f.over})`)
+                    .join(' · ')}
+                </span>
+              </div>
+            )}
           </div>
 
           <div className="overflow-x-auto">

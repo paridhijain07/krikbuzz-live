@@ -112,6 +112,11 @@ export class WsHub {
     return room;
   }
 
+  getViewerCount(matchId) {
+    const room = this.rooms.get(matchId);
+    return room ? room.size : 0;
+  }
+
   removeClient(client) {
     const room = this.rooms.get(client.matchId);
     if (room) {
