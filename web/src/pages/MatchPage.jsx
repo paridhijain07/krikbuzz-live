@@ -59,8 +59,13 @@ export function MatchPage() {
   const [userPredictions, setUserPredictions] = useState([]);
   const [inningsSummary, setInningsSummary] = useState(null);
   const [desktopTab, setDesktopTab] = useState('commentary');
+  const [rightTab, setRightTab] = useState('chat'); // 'chat' | 'standings'
+  const [unreadChatCount, setUnreadChatCount] = useState(0);
   const [mobileTab, setMobileTab] = useState('commentary');
   const [simulating, setSimulating] = useState(false);
+
+  const rightTabRef = useRef(rightTab);
+  rightTabRef.current = rightTab;
 
   const [soundEnabled, setSoundEnabled] = useState(() => {
     try {
@@ -127,6 +132,9 @@ export function MatchPage() {
   const handleChatMessage = useCallback((msg) => {
     setChatMessages((prev) => {
       if (prev.some((m) => m.id === msg.id)) return prev;
+      if (rightTabRef.current !== 'chat') {
+        setUnreadChatCount((c) => Math.min(99, c + 1));
+      }
       return [...prev, msg].slice(-100);
     });
   }, []);
@@ -544,7 +552,8 @@ export function MatchPage() {
         </div>
 
         <aside className="lg:col-span-4 space-y-4">
-          <div className={mobileTab === 'predict' ? 'space-y-4' : 'hidden lg:block lg:space-y-4'}>
+          {/* Over Predictor stays visible on desktop & under Predict tab on mobile */}
+          <div className={mobileTab === 'predict' ? 'block' : 'hidden lg:block'}>
             <PredictionsPanel
               matchId={matchId}
               openOver={scoreboard?.openOver}
@@ -554,6 +563,85 @@ export function MatchPage() {
               currentOverStats={currentOverStats}
               onPredictionsChange={setUserPredictions}
             />
+          </div>
+
+          {/* Desktop tabbed Live Arena: Fan Chat right above the fold beside Commentary! */}
+          <div className="hidden lg:block panel overflow-hidden">
+            <div
+              className="flex border-b"
+              style={{ borderColor: 'var(--border)', backgroundColor: 'var(--surface-subtle)' }}
+              role="tablist"
+              aria-label="Fan arena"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={rightTab === 'chat'}
+                onClick={() => {
+                  setRightTab('chat');
+                  setUnreadChatCount(0);
+                }}
+                className="flex-1 py-2.5 text-xs font-bold uppercase tracking-wider border-b-2 cursor-pointer transition-colors flex items-center justify-center gap-1.5"
+                style={{
+                  borderColor: rightTab === 'chat' ? 'var(--brand)' : 'transparent',
+                  color: rightTab === 'chat' ? 'var(--text)' : 'var(--text-muted)',
+                }}
+              >
+                <span>Fan Chat</span>
+                {unreadChatCount > 0 && rightTab !== 'chat' && (
+                  <span
+                    className="px-1.5 py-0.2 rounded-full text-[10px] font-bold text-white tabular-nums"
+                    style={{ backgroundColor: 'var(--brand)' }}
+                  >
+                    {unreadChatCount}
+                  </span>
+                )}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={rightTab === 'standings'}
+                onClick={() => setRightTab('standings')}
+                className="flex-1 py-2.5 text-xs font-bold uppercase tracking-wider border-b-2 cursor-pointer transition-colors"
+                style={{
+                  borderColor: rightTab === 'standings' ? 'var(--brand)' : 'transparent',
+                  color: rightTab === 'standings' ? 'var(--text)' : 'var(--text-muted)',
+                }}
+              >
+                Poll &amp; Board
+              </button>
+            </div>
+
+            {rightTab === 'chat' ? (
+              <ChatPanel
+                matchId={matchId}
+                messages={chatMessages}
+                loading={chatLoading}
+                error={chatError}
+                recentBalls={scoreboard?.cycleBalls || []}
+                teams={scoreboard?.teams || ['India', 'Australia']}
+                userTeamLabel={
+                  poll?.userVote
+                    ? poll.options?.find((o) => o.id === poll.userVote)?.label || null
+                    : null
+                }
+                embedded
+              />
+            ) : (
+              <div className="p-3 space-y-3" style={{ backgroundColor: 'var(--surface-subtle)' }}>
+                <FanPollCard matchId={matchId} poll={poll} onPollUpdate={setPoll} />
+                <LeaderboardPanel
+                  leaderboard={leaderboard}
+                  loading={lbLoading}
+                  error={lbError}
+                  lastScoredOver={lastScoredOver}
+                />
+              </div>
+            )}
+          </div>
+
+          {/* Mobile panels */}
+          <div className={mobileTab === 'predict' ? 'space-y-4 lg:hidden' : 'hidden'}>
             <FanPollCard matchId={matchId} poll={poll} onPollUpdate={setPoll} />
             <LeaderboardPanel
               leaderboard={leaderboard}
@@ -563,12 +651,19 @@ export function MatchPage() {
             />
           </div>
 
-          <div className={mobileTab === 'chat' ? 'block' : 'hidden lg:block'}>
+          <div className={mobileTab === 'chat' ? 'block lg:hidden' : 'hidden'}>
             <ChatPanel
               matchId={matchId}
               messages={chatMessages}
               loading={chatLoading}
               error={chatError}
+              recentBalls={scoreboard?.cycleBalls || []}
+              teams={scoreboard?.teams || ['India', 'Australia']}
+              userTeamLabel={
+                poll?.userVote
+                  ? poll.options?.find((o) => o.id === poll.userVote)?.label || null
+                  : null
+              }
             />
           </div>
         </aside>

@@ -8,11 +8,30 @@ import { config } from '../config.js';
 const { Pool } = pg;
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
+function shouldUseSsl(connectionString) {
+  if (!connectionString) return false;
+  if (/sslmode=disable/i.test(connectionString)) return false;
+  if (/sslmode=(require|verify-ca|verify-full)/i.test(connectionString)) return true;
+  try {
+    const { hostname } = new URL(connectionString);
+    const isLocal =
+      hostname === 'localhost' ||
+      hostname === '127.0.0.1' ||
+      hostname === '::1' ||
+      hostname === 'postgres';
+    return !isLocal;
+  } catch {
+    return false;
+  }
+}
+
 export function createPool(connectionString = config.databaseUrl) {
+  const useSsl = shouldUseSsl(connectionString);
   return new Pool({
     connectionString,
     max: 20,
     idleTimeoutMillis: 30000,
+    ...(useSsl ? { ssl: { rejectUnauthorized: false } } : {}),
   });
 }
 
