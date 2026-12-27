@@ -1,5 +1,9 @@
 # Krikbuzz Live
 
+**Live Deployment:** https://krikbuzz-live-s2ts.onrender.com  
+**Match Centre:** https://krikbuzz-live-s2ts.onrender.com/match/demo  
+**Health Check:** https://krikbuzz-live-s2ts.onrender.com/api/health
+
 Real-time T20 cricket match centre built with **React + Vite + Tailwind**, **Node + Express + `ws`**, **PostgreSQL**, optional **Redis** fan-out, and optional **Gemini / Groq** AI.
 
 ## Conventions
