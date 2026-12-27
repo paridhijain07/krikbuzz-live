@@ -2,25 +2,59 @@ import { defaultLlm } from './llm.js';
 
 export function buildTemplateCommentary(ball) {
   const overLabel = `${ball.over}.${ball.ball}`;
+  const pick = (list) => list[Math.abs(Number(ball.seq) || 0) % list.length];
+
   if (ball.wicket) {
-    return `WICKET! ${ball.bowler} gets the breakthrough — ${ball.batter} departs on ${overLabel}!`;
+    return pick([
+      `WICKET! ${ball.bowler} gets the breakthrough — ${ball.batter} departs on ${overLabel}!`,
+      `OUT! Big moment as ${ball.bowler} sends ${ball.batter} back to the dugout on ${overLabel}!`,
+      `Struck! ${ball.bowler} outfoxes ${ball.batter} and breaks the stand on ${overLabel}!`,
+    ]);
   }
   if (ball.extraType === 'wide') {
-    return `Wide ball from ${ball.bowler} on ${overLabel}; ${ball.runs} extra added to the total.`;
+    return pick([
+      `Wide signaled from ${ball.bowler}; drifts down leg for ${ball.runs} extra.`,
+      `Strays outside off — wide called against ${ball.bowler}, ${ball.runs} added.`,
+    ]);
   }
   if (ball.extraType === 'noball') {
-    return `No-ball from ${ball.bowler} on ${overLabel}! ${ball.runs} run${ball.runs === 1 ? '' : 's'} off the delivery and a free hit follows.`;
+    return `No-ball from ${ball.bowler} (${overLabel})! ${ball.runs} run${ball.runs === 1 ? '' : 's'} taken and a free hit coming up.`;
   }
   if (ball.runs === 6) {
-    return `SIX! ${ball.batter} launches ${ball.bowler} high over the boundary on ${overLabel}!`;
+    return pick([
+      `SIX! ${ball.batter} launches ${ball.bowler} high over the ropes!`,
+      `Clean strike! ${ball.batter} sends ${ball.bowler} sailing into the stands for six!`,
+      `MAXIMUM! ${ball.batter} picks the length early and dispatches ${ball.bowler} over mid-wicket!`,
+    ]);
   }
   if (ball.runs === 4) {
-    return `FOUR! ${ball.batter} punches ${ball.bowler} through the gap on ${overLabel}!`;
+    return pick([
+      `FOUR! ${ball.batter} punches ${ball.bowler} cleanly through the gap!`,
+      `Cracking boundary — ${ball.batter} leans into the drive and beats the infield for four!`,
+      `FOUR! Short and punished by ${ball.batter}, racing away to the fence!`,
+    ]);
   }
   if (ball.runs === 0) {
-    return `Dot ball — ${ball.bowler} keeps it tight to ${ball.batter} on ${overLabel}.`;
+    return pick([
+      `Good length on off stump, defended back down the pitch.`,
+      `Tight line from ${ball.bowler}, no room to free the arms.`,
+      `Beaten past the outside edge — dot ball keeps the pressure on.`,
+      `Punched straight to cover, no run available.`,
+    ]);
   }
-  return `${ball.batter} works ${ball.bowler} away for ${ball.runs} run${ball.runs === 1 ? '' : 's'} on ${overLabel}.`;
+  if (ball.runs === 1) {
+    return pick([
+      `Tucked off the pads to deep square leg for a quick single.`,
+      `Pushed neatly into the covers to rotate the strike.`,
+      `Nudged toward mid-on and they scamper through for one.`,
+      `Guided past point for an easy single.`,
+    ]);
+  }
+  return pick([
+    `Driven into the deep — good running brings back ${ball.runs} runs.`,
+    `Worked cleanly into the gap on the leg side for ${ball.runs}.`,
+    `Placed wide of the sweeper, comfortable ${ball.runs} added to the total.`,
+  ]);
 }
 
 function parseBatchJson(text) {
