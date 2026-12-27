@@ -499,13 +499,15 @@ export function MatchPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         <div className="lg:col-span-8 space-y-4">
           {scoreboard && (
-            <MomentumChart
-              balls={scoreboard.cycleBalls || []}
-              innings={scoreboard.innings}
-              teams={scoreboard.teams}
-              battingTeam={scoreboard.battingTeam}
-              predictedOvers={predictedOversForCurrentInnings}
-            />
+            <div className={mobileTab === 'commentary' ? 'block' : 'hidden lg:block'}>
+              <MomentumChart
+                balls={scoreboard.cycleBalls || []}
+                innings={scoreboard.innings}
+                teams={scoreboard.teams}
+                battingTeam={scoreboard.battingTeam}
+                predictedOvers={predictedOversForCurrentInnings}
+              />
+            </div>
           )}
 
           <div

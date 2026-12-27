@@ -115,6 +115,35 @@ export function Layout({ children }) {
             )}
           </div>
         </div>
+
+        {/* Compact mobile navigation bar (< 640px) */}
+        <nav
+          aria-label="Mobile navigation"
+          className="sm:hidden border-t flex"
+          style={{ borderColor: 'var(--nav-border)' }}
+        >
+          <NavLink
+            to="/"
+            end
+            className="flex-1 text-center py-2 text-xs font-semibold border-b-2 transition-colors"
+            style={({ isActive }) => ({
+              borderColor: isActive ? 'var(--brand)' : 'transparent',
+              color: isActive ? '#ffffff' : 'var(--nav-muted)',
+            })}
+          >
+            Live Scores
+          </NavLink>
+          <NavLink
+            to="/match/demo"
+            className="flex-1 text-center py-2 text-xs font-semibold border-b-2 transition-colors"
+            style={({ isActive }) => ({
+              borderColor: isActive ? 'var(--brand)' : 'transparent',
+              color: isActive ? '#ffffff' : 'var(--nav-muted)',
+            })}
+          >
+            Match Centre
+          </NavLink>
+        </nav>
       </header>
 
       <main id="main-content" className="flex-1 w-full max-w-6xl mx-auto px-3 sm:px-5 py-4 sm:py-6">
