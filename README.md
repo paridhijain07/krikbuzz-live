@@ -15,7 +15,23 @@ Real-time T20 cricket match centre built with **React + Vite + Tailwind**, **Nod
 
 ## Architecture
 
-See [docs/architecture.md](docs/architecture.md) for the full diagram, WebSocket 5-step replay protocol, prediction transaction locking, AI grounding verification, and 100k-fan scaling plan.
+See [ARCHITECTURE.md](ARCHITECTURE.md) (and [docs/architecture.md](docs/architecture.md)) for the full system diagram, data model, trade-offs, WebSocket 5-step replay protocol, prediction transaction locking, AI grounding verification, and 100k-fan scaling plan.
+
+## Feature Status
+
+- [x] **Phase 1–2:** Schema, `/api/health`, bcrypt + JWT auth, forced `fan` role, seeded admin, `requireAuth` / `requireAdmin`
+- [x] **Phase 3:** T20 simulator engine, DB restart recovery, pure `scoreboard.js`, looping cycles, `/api/matches` & `/balls?since=`
+- [x] **Phase 4:** WebSocket `/ws` 5-step replay/buffer, single JSON serialization, 30s ping/pong, backpressure drop, jittered reconnect (verified live: 50 clients, `clientsWithGaps: 0`, `worstSpreadMs: 39`)
+- [x] **Phase 5:** Transactional `FOR SHARE` over locking, `0-5`/`6-10`/`11+` scoring (`10`/`3`/`0`), idempotent SQL update, live WS leaderboard + streaks
+- [x] **Phase 6:** Sliding-window rate-limited (`5/10s`) fan chat, word-list + LLM timeout moderation (`422`), plain-text XSS-safe rendering
+- [x] **Phase 7:** Non-blocking batched Gemini 2.5 Flash commentary with template fallback; DB-grounded Ask the Match with prompt-injection refusal & numeric/name rewording guard
+- [x] **Phase 8–9:** Responsive mobile-first (`360px+`) editorial React + Tailwind UI, light/dark themes, `aria-live`, Win Probability, Manhattan & Worm charts, Live Fan Poll, 38 automated tests (11 suites including full endpoint contract tests)
+- [x] **Phase 10 Bonus (G1–G5):** Redis Pub/Sub multi-instance fan-out + single-leader lock, 3-highlight grounded innings summary, PWA offline scorecard, wicket notifications, Web Speech voice ask
+
+## AI Usage Log
+
+- **Development assistance:** Used an AI coding assistant to scaffold boilerplate, write Vitest/Supertest suites, and iterate on frontend layout and responsiveness; all architecture decisions, invariants (5-step WS handshake, `FOR SHARE` prediction locking, DB-grounded Ask verification), and live load tests were reviewed and verified directly.
+- **Runtime AI (Gemini 2.5 Flash via `server/src/ai/llm.js`):** Used strictly for (1) non-blocking batched ball commentary, (2) secondary chat moderation after the word list, (3) intent classification for Ask the Match (numbers come only from Postgres), and (4) wording 3 code-selected innings highlights — every path has strict timeouts and deterministic fallbacks.
 
 ```
 krikbuzz/
