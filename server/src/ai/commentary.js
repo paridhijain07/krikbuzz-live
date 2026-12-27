@@ -42,7 +42,7 @@ export class CommentaryService {
     llm = defaultLlm,
     batchSize = 3,
     flushDelayMs = 1200,
-    timeoutMs = 3500,
+    timeoutMs = 4500,
   }) {
     this.db = db;
     this.hub = hub;
@@ -104,10 +104,10 @@ export class CommentaryService {
       try {
         const raw = await this.llm.generateText({
           systemPrompt:
-            'You are a concise T20 cricket commentator. Given JSON balls, return ONLY a JSON object mapping each ball seq (as string key) to a punchy 1-sentence commentary using ONLY the facts in that ball. No markdown.',
+            'You are a concise T20 cricket commentator. Given JSON balls, return ONLY a JSON object mapping each ball seq (as string key) to a punchy 1-sentence commentary using ONLY the facts in that ball. Never invent match scores, totals, or dismissals like "for a duck". No markdown.',
           userPrompt: JSON.stringify(ballPayloads),
           timeoutMs: this.timeoutMs,
-          maxTokens: 220,
+          maxTokens: 320,
           temperature: 0.4,
         });
         llmMap = parseBatchJson(raw);

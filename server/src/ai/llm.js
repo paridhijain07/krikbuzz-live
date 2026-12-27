@@ -47,7 +47,7 @@ export function createLlmClient({
       }
 
       // Default: Gemini REST API
-      const geminiModel = model || 'gemini-2.0-flash';
+      const geminiModel = model || 'gemini-2.5-flash';
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
         geminiModel
       )}:generateContent?key=${encodeURIComponent(apiKey)}`;
